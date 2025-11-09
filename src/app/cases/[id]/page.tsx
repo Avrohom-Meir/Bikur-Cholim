@@ -1,5 +1,5 @@
-
-import { cases, volunteers, activities } from '@/lib/data';
+'use client';
+import { cases, volunteers, activities, drivers } from '@/lib/data';
 import { notFound } from 'next/navigation';
 import {
   Card,
@@ -19,16 +19,16 @@ import {
   ArrowLeft,
   Car,
   HeartHandshake,
-  Home,
-  Hospital,
+  PlusCircle,
   User,
 } from 'lucide-react';
-import { Activity, Case } from '@/lib/types';
+import { Activity, Case, CaseLocation, CaseTask } from '@/lib/types';
 import { WeeklyPlan } from './components/weekly-plan';
 import * as React from 'react';
+import { CaseLocations } from './components/case-locations';
 
 function ActivityItem({ activity }: { activity: Activity }) {
-  const volunteer = volunteers.find((v) => v.id === activity.actorId);
+  const actor = volunteers.find((v) => v.id === activity.actorId) || drivers.find((d) => d.id === activity.actorId);
 
   const renderIcon = () => {
     switch (activity.type) {
@@ -44,31 +44,20 @@ function ActivityItem({ activity }: { activity: Activity }) {
   };
 
   const renderTitle = () => {
+    const actorLink = actor ? (
+        <Link
+            href={activity.type === 'volunteering' ? `/volunteers/${actor.id}` : `/drivers/${actor.id}`}
+            className="font-semibold text-primary hover:underline"
+        >
+            {actor.name}
+        </Link>
+    ) : "Unknown Actor";
+
     switch (activity.type) {
       case 'volunteering':
-        return (
-          <>
-            Volunteer activity by{' '}
-            <Link
-              href={`/volunteers/${volunteer?.id}`}
-              className="font-semibold text-primary hover:underline"
-            >
-              {volunteer?.name}
-            </Link>
-          </>
-        );
+        return <>Volunteer activity by {actorLink}</>;
       case 'driving':
-        return (
-          <>
-            Transport by{' '}
-            <Link
-              href={`/drivers/${volunteer?.id}`}
-              className="font-semibold text-blue-500 hover:underline"
-            >
-              {volunteer?.name}
-            </Link>
-          </>
-        );
+        return <>Transport by {actorLink}</>;
       case 'status_change':
         return `Case status changed`;
     }
@@ -88,45 +77,22 @@ function ActivityItem({ activity }: { activity: Activity }) {
   );
 }
 
-function LocationCard({ location }: { location: NonNullable<Case['locations']>[0] }) {
-  const renderIcon = () => {
-    switch (location.type) {
-      case 'Hospital':
-        return <Hospital className="h-5 w-5" />;
-      case 'Residence':
-        return <Home className="h-5 w-5" />;
-      default:
-        return <User className="h-5 w-5" />;
-    }
-  };
-  return (
-    <Card className="bg-secondary/50">
-      <CardHeader className="flex-row items-center gap-4 space-y-0 pb-2">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 text-primary">
-          {renderIcon()}
-        </div>
-        <CardTitle className="text-lg">{location.type}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-1 pl-16 text-sm">
-        <p>{location.address}</p>
-        {location.ward && <p className="text-muted-foreground">Ward: {location.ward}</p>}
-        {location.contactName && (
-          <p className="text-muted-foreground">
-            Contact: {location.contactName} ({location.contactRelation})
-          </p>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-
 export default function CaseDetailPage({ params }: { params: { id: string } }) {
   const { id } = params;
-  const caseData = cases.find((c) => c.id === id);
+  const initialCaseData = cases.find((c) => c.id === id);
+
+  const [caseData, setCaseData] = React.useState(initialCaseData);
 
   if (!caseData) {
     notFound();
+  }
+
+  const handleUpdateLocations = (newLocations: CaseLocation[]) => {
+    setCaseData(prev => prev ? {...prev, locations: newLocations} : prev);
+  }
+
+  const handleUpdateTasks = (newTasks: CaseTask[]) => {
+    setCaseData(prev => prev ? {...prev, tasks: newTasks} : prev);
   }
 
   const assignedVolunteer = caseData.assignedVolunteerId
@@ -157,22 +123,9 @@ export default function CaseDetailPage({ params }: { params: { id: string } }) {
             </CardContent>
           </Card>
 
-          <WeeklyPlan caseData={caseData} />
+          <WeeklyPlan caseData={caseData} onUpdateTasks={handleUpdateTasks} />
           
-          <Card>
-            <CardHeader>
-                <CardTitle>Locations & Contacts</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                {caseData.locations?.map((loc, index) => <LocationCard key={index} location={loc} />)}
-                 {caseData.nextOfKin && (
-                    <div className='pt-4'>
-                        <p className='font-medium'>Next of Kin</p>
-                        <p className='text-sm text-muted-foreground'>{caseData.nextOfKin.name} ({caseData.nextOfKin.relation}) - {caseData.nextOfKin.phone}</p>
-                    </div>
-                )}
-            </CardContent>
-          </Card>
+          <CaseLocations caseData={caseData} onUpdateLocations={handleUpdateLocations} />
 
 
           <Card>

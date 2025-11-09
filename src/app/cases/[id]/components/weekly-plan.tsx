@@ -77,6 +77,46 @@ function AssignmentRow({ assignment }: { assignment: TaskAssignment }) {
     );
   }
 
+function TaskDetails({ task }: { task: CaseTask }) {
+    const statusIcon = {
+        'Arranged': <Badge className='bg-green-100 text-green-800' >Arranged</Badge>,
+        'Partially Arranged': <Badge className='bg-yellow-100 text-yellow-800'>Partially Arranged</Badge>,
+        'Open': <Badge className='bg-orange-100 text-orange-800'>Open</Badge>,
+    }[task.status];
+    
+    return (
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle className='flex items-center justify-between'>
+                    {task.title}
+                    {statusIcon}
+                </DialogTitle>
+                <DialogDescription>
+                    Scheduled for {task.day}
+                </DialogDescription>
+            </DialogHeader>
+            <div className='max-h-[60vh] overflow-y-auto pr-2'>
+                <div className="space-y-4 pt-4">
+                    {task.assignments && task.assignments.length > 0 ? (
+                        task.assignments.map((assignment, index) => (
+                            <Card key={index} className='bg-secondary/50'>
+                                <CardHeader className='pb-2'>
+                                    <CardTitle className='text-base'>{assignment.type}</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <AssignmentRow assignment={assignment} />
+                                </CardContent>
+                            </Card>
+                        ))
+                    ) : (
+                        <p className='text-sm text-muted-foreground'>No specific stages have been assigned for this task.</p>
+                    )}
+                </div>
+            </div>
+        </DialogContent>
+    );
+}
+
 function TaskCard({ task }: { task: CaseTask }) {
     const statusIcon = {
         'Arranged': <CheckCircle className="h-5 w-5 text-green-500" />,
@@ -85,23 +125,27 @@ function TaskCard({ task }: { task: CaseTask }) {
     }[task.status];
   
     return (
-      <div className="rounded-lg border bg-card p-3 text-sm">
-        <div className="flex items-start justify-between mb-2">
-            <p className="font-semibold">{task.title}</p>
-            {statusIcon}
-        </div>
-        <Separator className='my-2' />
-        <div className="space-y-1">
-            {task.assignments && task.assignments.map((assignment, index) => (
-                <AssignmentRow key={index} assignment={assignment} />
-            ))}
-        </div>
-      </div>
+        <Dialog>
+            <DialogTrigger asChild>
+                <div className="rounded-lg border bg-card p-3 text-sm cursor-pointer hover:bg-muted/50 transition-colors">
+                    <div className="flex items-start justify-between mb-2">
+                        <p className="font-semibold">{task.title}</p>
+                        {statusIcon}
+                    </div>
+                    <Separator className='my-2' />
+                    <div className="space-y-1">
+                        {task.assignments && task.assignments.map((assignment, index) => (
+                            <AssignmentRow key={index} assignment={assignment} />
+                        ))}
+                    </div>
+                </div>
+            </DialogTrigger>
+            <TaskDetails task={task} />
+      </Dialog>
     );
   }
 
-export function WeeklyPlan({ caseData: initialCaseData }: { caseData: Case }) {
-  const [caseData, setCaseData] = React.useState(initialCaseData);
+export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpdateTasks: (tasks: CaseTask[]) => void }) {
   const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
   const { toast } = useToast();
 
@@ -109,7 +153,6 @@ export function WeeklyPlan({ caseData: initialCaseData }: { caseData: Case }) {
     // In a real app, this would be a mutation to a database.
     // For now, we'll just update local state.
     
-    // Logic to determine status based on assignments
     const totalAssignments = newTaskData.assignments.length;
     const filledAssignments = newTaskData.assignments.filter(a => a.assignedTo.length > 0).length;
     let status: CaseTask['status'] = 'Open';
@@ -119,9 +162,6 @@ export function WeeklyPlan({ caseData: initialCaseData }: { caseData: Case }) {
         } else if (filledAssignments > 0) {
             status = 'Partially Arranged';
         }
-    } else {
-        // if no assignments are defined, it's open.
-        status = 'Open';
     }
 
     const newTask: CaseTask = {
@@ -134,7 +174,7 @@ export function WeeklyPlan({ caseData: initialCaseData }: { caseData: Case }) {
     };
 
     const updatedTasks = [...(caseData.tasks || []), newTask];
-    setCaseData({ ...caseData, tasks: updatedTasks });
+    onUpdateTasks(updatedTasks);
 
     toast({
         title: 'Task Added',
