@@ -98,6 +98,9 @@ export type Case = {
   nextOfKin?: NextOfKin;
   location: string; // Keeping this for backwards compatibility with smart-assign for now
   tasks?: CaseTask[];
+  specialRequirements?: string;
+  mobilityNeeds?: string;
+  requiredVehicle?: string;
 };
 
 export type SmsResponse = {

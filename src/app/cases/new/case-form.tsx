@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -20,6 +21,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { helpTypes, type HelpType } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { Separator } from '@/components/ui/separator';
 
 const formSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters long.'),
@@ -32,6 +34,9 @@ const formSchema = z.object({
     .refine((value) => value.some((item) => item), {
       message: 'You have to select at least one help type.',
     }),
+  specialRequirements: z.string().optional(),
+  mobilityNeeds: z.string().optional(),
+  requiredVehicle: z.string().optional(),
 });
 
 export function CaseForm() {
@@ -45,6 +50,9 @@ export function CaseForm() {
       description: '',
       location: '',
       requiredHelp: [],
+      specialRequirements: '',
+      mobilityNeeds: '',
+      requiredVehicle: '',
     },
   });
 
@@ -156,6 +164,57 @@ export function CaseForm() {
             </FormItem>
           )}
         />
+        
+        <Separator />
+        
+        <div className="space-y-8">
+            <FormField
+              control={form.control}
+              name="specialRequirements"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Special Requirements</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="e.g., dietary restrictions, allergies, language needs, etc."
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormDescription>List any special needs or requirements for this case.</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="mobilityNeeds"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Mobility Needs</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., Wheelchair user, uses a walker, etc." {...field} />
+                  </FormControl>
+                  <FormDescription>Describe the mobility status and any equipment used.</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="requiredVehicle"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Required Vehicle</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., Wheelchair-accessible van" {...field} />
+                  </FormControl>
+                  <FormDescription>Specify if a particular type of vehicle is needed for transport.</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+        </div>
+
         <Button type="submit">Create Case</Button>
       </form>
     </Form>

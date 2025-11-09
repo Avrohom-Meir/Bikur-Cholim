@@ -196,6 +196,8 @@ export const cases: Case[] = [
     nextOfKin: { name: 'John Smith', relation: 'Son', phone: '555-0301' },
     tasks: caseTasks.filter(t => t.caseId === 'case-001'),
     location: 'East Side',
+    specialRequirements: 'Recipient is allergic to nuts. All food must be nut-free.',
+    mobilityNeeds: 'Uses a walker but is mostly bed-ridden post-surgery.',
   },
   {
     id: 'case-002',
@@ -221,6 +223,8 @@ export const cases: Case[] = [
     nextOfKin: { name: 'Sue Lee', relation: 'Daughter', phone: '555-0303' },
     tasks: caseTasks.filter(t => t.caseId === 'case-003'),
     location: 'Downtown',
+    mobilityNeeds: 'Wheelchair bound.',
+    requiredVehicle: 'Wheelchair-accessible van required for any transport.',
   },
   {
     id: 'case-004',

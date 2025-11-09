@@ -22,6 +22,9 @@ import {
   HeartHandshake,
   Pencil,
   User,
+  Info,
+  Accessibility,
+  CarFront,
 } from 'lucide-react';
 import { Activity, Case, CaseLocation, CaseTask } from '@/lib/types';
 import { WeeklyPlan } from './weekly-plan';
@@ -126,7 +129,7 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
             <DialogTrigger asChild>
                 <Button><Pencil className="mr-2 h-4 w-4" /> Edit Case</Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>Edit Case Details</DialogTitle>
                     <DialogDescription>Update the information for case {caseData.id}.</DialogDescription>
@@ -135,8 +138,8 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
             </DialogContent>
         </Dialog>
       </PageHeader>
-      <main className="grid gap-6 px-6 md:grid-cols-4">
-        <div className="space-y-6 md:col-span-3">
+      <main className="grid gap-6 px-6 md:grid-cols-3">
+        <div className="space-y-6 md:col-span-2">
           <Card>
             <CardHeader>
               <CardTitle>{caseData.title}</CardTitle>
@@ -148,47 +151,6 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
           </Card>
 
           <WeeklyPlan caseData={caseData} onUpdateTasks={handleUpdateTasks} />
-          
-          <CaseLocations caseData={caseData} onUpdateLocations={handleUpdateLocations} />
-
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Case Information</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex justify-between">
-                <span className="font-medium">Status:</span>
-                <Badge
-                  className={
-                    caseData.status === 'Open'
-                      ? 'bg-green-100 text-green-800'
-                      : caseData.status === 'In Progress'
-                      ? 'bg-yellow-100 text-yellow-800'
-                      : 'bg-gray-100 text-gray-800'
-                  }
-                >
-                  {caseData.status}
-                </Badge>
-              </div>
-              <Separator />
-              <div>
-                <span className="font-medium">Required Help Types:</span>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {caseData.requiredHelp.map((type) => (
-                    <Badge
-                      variant="secondary"
-                      key={type}
-                      className="flex items-center gap-2"
-                    >
-                      <HelpTypeIcon type={type} className="h-4 w-4" />
-                      {type}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
           
           <Card>
             <CardHeader>
@@ -227,6 +189,73 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
               </CardContent>
             </Card>
           )}
+
+          <CaseLocations caseData={caseData} onUpdateLocations={handleUpdateLocations} />
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Case Information</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex justify-between">
+                <span className="font-medium">Status:</span>
+                <Badge
+                  className={
+                    caseData.status === 'Open'
+                      ? 'bg-green-100 text-green-800'
+                      : caseData.status === 'In Progress'
+                      ? 'bg-yellow-100 text-yellow-800'
+                      : 'bg-gray-100 text-gray-800'
+                  }
+                >
+                  {caseData.status}
+                </Badge>
+              </div>
+              <Separator />
+              <div>
+                <span className="font-medium">Required Help Types:</span>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {caseData.requiredHelp.map((type) => (
+                    <Badge
+                      variant="secondary"
+                      key={type}
+                      className="flex items-center gap-2"
+                    >
+                      <HelpTypeIcon type={type} className="h-4 w-4" />
+                      {type}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+              {caseData.specialRequirements && (
+                <>
+                    <Separator />
+                    <div>
+                        <span className="font-medium flex items-center gap-2"><Info className="h-4 w-4 text-muted-foreground" /> Special Requirements:</span>
+                        <p className="text-sm text-muted-foreground mt-1">{caseData.specialRequirements}</p>
+                    </div>
+                </>
+              )}
+              {caseData.mobilityNeeds && (
+                <>
+                    <Separator />
+                    <div>
+                        <span className="font-medium flex items-center gap-2"><Accessibility className="h-4 w-4 text-muted-foreground" /> Mobility Needs:</span>
+                        <p className="text-sm text-muted-foreground mt-1">{caseData.mobilityNeeds}</p>
+                    </div>
+                </>
+              )}
+              {caseData.requiredVehicle && (
+                <>
+                    <Separator />
+                    <div>
+                        <span className="font-medium flex items-center gap-2"><CarFront className="h-4 w-4 text-muted-foreground" /> Required Vehicle:</span>
+                        <p className="text-sm text-muted-foreground mt-1">{caseData.requiredVehicle}</p>
+                    </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </main>
     </div>
