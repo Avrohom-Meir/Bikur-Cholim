@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -16,8 +15,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { taskTypes, type CaseTask } from '@/lib/types';
-import { drivers, volunteers } from '@/lib/data';
+import { taskTypes, type CaseTask, type Volunteer, type Driver } from '@/lib/types';
 import { Separator } from '@/components/ui/separator';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -27,7 +25,8 @@ import { CalendarIcon, Send } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Timestamp } from 'firebase/firestore';
+import { Timestamp, collection } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 
 const assignmentSchema = z.object({
   type: z.string().min(1, 'Stage title is required.'),
@@ -56,12 +55,26 @@ type AddTaskFormProps = {
   onSendSms?: (stageType: string) => void;
 };
 
-const allPersonnel = [
-  ...volunteers.map(v => ({ value: v.id, label: `${v.name} (Volunteer)` })),
-  ...drivers.map(d => ({ value: d.id, label: `${d.name} (Driver)` })),
-];
-
 export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode = false, onSendSms }: AddTaskFormProps) {
+  const firestore = useFirestore();
+  
+  const volunteersCollection = useMemoFirebase(() => collection(firestore, 'volunteers'), [firestore]);
+  const { data: volunteers } = useCollection<Volunteer>(volunteersCollection);
+  
+  const driversCollection = useMemoFirebase(() => collection(firestore, 'drivers'), [firestore]);
+  const { data: drivers } = useCollection<Driver>(driversCollection);
+
+  const allPersonnel = React.useMemo(() => {
+    const personnel = [];
+    if (volunteers) {
+      personnel.push(...volunteers.map(v => ({ value: v.id, label: `${v.name} (Volunteer)` })));
+    }
+    if (drivers) {
+      personnel.push(...drivers.map(d => ({ value: d.id, label: `${d.name} (Driver)` })));
+    }
+    return personnel;
+  }, [volunteers, drivers]);
+
   const defaultValues = React.useMemo(() => {
     let initialDate = new Date();
     if (initialData?.date) {
@@ -301,3 +314,4 @@ export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode
     </Form>
   );
 }
+    
