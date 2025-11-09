@@ -1,34 +1,42 @@
 
 'use client';
-import { drivers } from '@/lib/data';
 import { DriverList } from './components/driver-list';
 import * as React from 'react';
 import type { Driver } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
+import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
+import { collection } from 'firebase/firestore';
 
 export default function DriversPage() {
-  const [driverData, setDriverData] = React.useState<Driver[]>(drivers);
+  const firestore = useFirestore();
+  const driversCollection = useMemoFirebase(() => collection(firestore, 'drivers'), [firestore]);
+  const { data: driverData, isLoading } = useCollection<Driver>(driversCollection);
   const { toast } = useToast();
 
-  const handleUpdateDrivers = (updatedDrivers: Driver[]) => {
-    setDriverData(updatedDrivers);
-  };
-
-  const handleCreate = (newDriver: Omit<Driver, 'id'>) => {
-    const newId = `drv-${Date.now()}`;
-    const driverToAdd: Driver = { ...newDriver, id: newId, payments: [], avatarUrl: newDriver.avatarUrl || 'https://picsum.photos/seed/default/100/100' };
+  const handleCreate = (newDriver: Omit<Driver, 'id' | 'payments'>) => {
+    const driverToAdd = { 
+        ...newDriver, 
+        payments: [], 
+        avatarUrl: newDriver.avatarUrl || `https://picsum.photos/seed/${Math.random()}/100/100` 
+    };
     
-    setDriverData(prev => [...prev, driverToAdd]);
+    addDocumentNonBlocking(collection(firestore, 'drivers'), driverToAdd);
     
     toast({
         title: 'Driver Created',
         description: `${newDriver.name} has been added to the directory.`,
     });
   };
+
+  if (isLoading) {
+    return <div>Loading...</div>
+  }
   
   return (
     <div>
-      <DriverList drivers={driverData} onDriverCreate={handleCreate} />
+      <DriverList drivers={driverData || []} onDriverCreate={handleCreate} />
     </div>
   );
 }
+
+    
