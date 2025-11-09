@@ -36,11 +36,10 @@ import { VolunteerForm } from './volunteer-form';
 
 type VolunteerListProps = {
   volunteers: Volunteer[];
-  onUpdateVolunteers: (volunteers: Volunteer[]) => void;
-  onVolunteerCreate: (volunteer: Omit<Volunteer, 'id'>) => void;
+  onVolunteerCreate: (volunteer: Omit<Volunteer, 'id' | 'payments'>) => void;
 };
 
-export function VolunteerList({ volunteers, onUpdateVolunteers, onVolunteerCreate }: VolunteerListProps) {
+export function VolunteerList({ volunteers, onVolunteerCreate }: VolunteerListProps) {
   const [genderFilter, setGenderFilter] = React.useState('all');
   const [helpTypeFilter, setHelpTypeFilter] = React.useState<HelpType[]>([]);
   const [searchFilter, setSearchFilter] = React.useState('');
@@ -55,7 +54,7 @@ export function VolunteerList({ volunteers, onUpdateVolunteers, onVolunteerCreat
     const searchMatch =
       searchFilter === '' ||
       volunteer.name.toLowerCase().includes(searchFilter.toLowerCase()) ||
-      volunteer.skills.toLowerCase().includes(searchFilter.toLowerCase());
+      (volunteer.skills && volunteer.skills.toLowerCase().includes(searchFilter.toLowerCase()));
     return genderMatch && helpTypeMatch && searchMatch;
   });
 

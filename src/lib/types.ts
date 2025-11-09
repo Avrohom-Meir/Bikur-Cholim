@@ -1,4 +1,5 @@
 
+import { Timestamp } from "firebase/firestore";
 
 export const helpTypes = [
   'Home Help',
@@ -55,7 +56,7 @@ export type TaskAssignment = {
 export type CaseTask = {
   id:string;
   caseId: string;
-  date: string; // YYYY-MM-DD
+  date: string | Timestamp; // YYYY-MM-DD
   title: string;
   status: 'Open' | 'Partially Arranged' | 'Arranged';
   assignments: TaskAssignment[];
@@ -64,7 +65,7 @@ export type CaseTask = {
 
 export type Payment = {
     id: string;
-    date: string; // YYYY-MM-DD
+    date: string | Timestamp; // YYYY-MM-DD
     amount: number;
     notes: string;
 }
@@ -114,7 +115,7 @@ export type NextOfKin = {
 
 export type CaseExpense = {
     id: string;
-    date: string;
+    date: string | Timestamp;
     amount: number;
     description: string;
 }
@@ -126,7 +127,7 @@ export type Case = {
   requiredHelp: HelpType[];
   status: 'Open' | 'In Progress' | 'Closed';
   assignedVolunteerId?: string;
-  date: string;
+  date: string | Timestamp;
   locations?: CaseLocation[];
   nextOfKin?: NextOfKin;
   location: string; // Keeping this for backwards compatibility with smart-assign for now
@@ -152,5 +153,5 @@ export type Activity = {
     actorId?: string; // Could be a volunteer or a driver
     type: 'volunteering' | 'driving' | 'status_change' | 'note';
     details: string;
-    date: string;
+    date: string | Timestamp;
 }

@@ -1,24 +1,26 @@
 
 'use client';
-import { volunteers } from '@/lib/data';
+import { useCollection, useFirestore } from '@/firebase';
 import { VolunteerList } from './components/volunteer-list';
 import * as React from 'react';
 import type { Volunteer } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection } from 'firebase/firestore';
 
 export default function VolunteersPage() {
-  const [volunteerData, setVolunteerData] = React.useState<Volunteer[]>(volunteers);
+  const firestore = useFirestore();
+  const { data: volunteerData, isLoading } = useCollection<Volunteer>(collection(firestore, 'volunteers'));
   const { toast } = useToast();
 
-  const handleUpdateVolunteers = (updatedVolunteers: Volunteer[]) => {
-    setVolunteerData(updatedVolunteers);
-  };
-
-  const handleCreate = (newVolunteer: Omit<Volunteer, 'id'>) => {
-    const newId = `vol-${Date.now()}`;
-    const volunteerToAdd: Volunteer = { ...newVolunteer, id: newId, payments: [], avatarUrl: newVolunteer.avatarUrl || 'https://picsum.photos/seed/default/100/100' };
+  const handleCreate = (newVolunteer: Omit<Volunteer, 'id' | 'payments'>) => {
+    const volunteerToAdd = { 
+        ...newVolunteer, 
+        payments: [], 
+        avatarUrl: newVolunteer.avatarUrl || `https://picsum.photos/seed/${Math.random()}/100/100` 
+    };
     
-    setVolunteerData(prev => [...prev, volunteerToAdd]);
+    addDocumentNonBlocking(collection(firestore, 'volunteers'), volunteerToAdd);
     
     toast({
         title: 'Volunteer Created',
@@ -26,11 +28,14 @@ export default function VolunteersPage() {
     });
   };
 
+  if (isLoading) {
+    return <div>Loading...</div>
+  }
+
   return (
     <div>
       <VolunteerList 
-        volunteers={volunteerData} 
-        onUpdateVolunteers={handleUpdateVolunteers}
+        volunteers={volunteerData || []} 
         onVolunteerCreate={handleCreate}
       />
     </div>

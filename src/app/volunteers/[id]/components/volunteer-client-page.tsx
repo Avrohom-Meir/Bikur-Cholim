@@ -1,7 +1,6 @@
 
 'use client';
 
-import { volunteers, cases, activities } from '@/lib/data';
 import { notFound, useRouter } from 'next/navigation';
 import {
   Card,
@@ -63,6 +62,10 @@ import { VolunteerForm } from '../../components/volunteer-form';
 import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
 import { AddPaymentForm } from '@/components/add-payment-form';
+import { useDoc, useFirestore } from '@/firebase';
+import { collection, deleteDoc, doc } from 'firebase/firestore';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { cases, activities } from '@/lib/data'; // Still needed for activity feed until that is migrated
 
 function VolunteerActivityTable({ activities }: { activities: Activity[] }) {
   return (
@@ -222,24 +225,31 @@ function VolunteerPayments({ volunteer, onUpdatePayments }: { volunteer: Volunte
 export function VolunteerClientPage({ initialVolunteerData }: { initialVolunteerData: Volunteer }) {
   const router = useRouter();
   const { toast } = useToast();
+  const firestore = useFirestore();
+  
+  const { data: volunteer, isLoading } = useDoc<Volunteer>(doc(firestore, 'volunteers', initialVolunteerData.id));
 
-  const [volunteer, setVolunteer] = React.useState(initialVolunteerData);
   const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
 
   if (!volunteer) {
     notFound();
   }
 
   const handleUpdate = (updatedData: Omit<Volunteer, 'id'>) => {
-    setVolunteer(prev => prev ? { ...prev, ...updatedData } : prev);
+    const docRef = doc(firestore, 'volunteers', volunteer.id);
+    updateDocumentNonBlocking(docRef, updatedData);
     toast({
       title: 'Volunteer Updated',
       description: `${updatedData.name}'s profile has been successfully updated.`,
     });
   };
 
-  const handleDelete = () => {
-    // In a real app, you would make an API call to delete the volunteer
+  const handleDelete = async () => {
+    await deleteDoc(doc(firestore, 'volunteers', volunteer.id));
     toast({
         title: 'Volunteer Deleted',
         description: `${volunteer.name}'s profile has been removed from the directory.`,
@@ -249,7 +259,8 @@ export function VolunteerClientPage({ initialVolunteerData }: { initialVolunteer
   };
 
   const handleUpdatePayments = (newPayments: Payment[]) => {
-    setVolunteer(prev => prev ? { ...prev, payments: newPayments } : prev);
+    const docRef = doc(firestore, 'volunteers', volunteer.id);
+    updateDocumentNonBlocking(docRef, { payments: newPayments });
   }
 
   const volunteerActivities = activities
@@ -365,7 +376,7 @@ export function VolunteerClientPage({ initialVolunteerData }: { initialVolunteer
                   ))}
                 </div>
               </div>
-              {volunteer.qualifications.length > 0 && (
+              {volunteer.qualifications && volunteer.qualifications.length > 0 && (
                 <div>
                     <span className="font-medium flex items-center mb-2">
                         <Briefcase className="mr-3 h-4 w-4 text-muted-foreground" />
