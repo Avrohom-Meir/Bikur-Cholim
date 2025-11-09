@@ -30,15 +30,31 @@ export type Driver = {
   avatarUrl: string;
 };
 
+export type CaseLocation = {
+    type: 'Hospital' | 'Residence' | 'Other';
+    address: string;
+    ward?: string;
+    contactName: string;
+    contactRelation: string;
+}
+
+export type NextOfKin = {
+    name: string;
+    relation: string;
+    phone: string;
+}
+
 export type Case = {
   id: string;
   title: string;
   description: string;
-  location: string;
   requiredHelp: HelpType[];
   status: 'Open' | 'In Progress' | 'Closed';
   assignedVolunteerId?: string;
   date: string;
+  locations?: CaseLocation[];
+  nextOfKin?: NextOfKin;
+  location: string; // Keeping this for backwards compatibility with smart-assign for now
 };
 
 export type SmsResponse = {
@@ -49,3 +65,12 @@ export type SmsResponse = {
   day: string;
   helpType: HelpType;
 };
+
+export type Activity = {
+    id: string;
+    caseId: string;
+    actorId?: string; // Could be a volunteer or a driver
+    type: 'volunteering' | 'driving' | 'status_change' | 'note';
+    details: string;
+    date: string;
+}

@@ -1,4 +1,4 @@
-import type { Volunteer, Driver, Case, SmsResponse } from './types';
+import type { Volunteer, Driver, Case, SmsResponse, Activity } from './types';
 import { PlaceHolderImages } from './placeholder-images';
 
 const getAvatar = (seed: string) => PlaceHolderImages.find(img => img.id === `avatar${seed}`)?.imageUrl || 'https://picsum.photos/seed/default/100/100';
@@ -107,39 +107,46 @@ export const cases: Case[] = [
     id: 'case-001',
     title: 'Post-Surgery Meal Prep for Mrs. Smith',
     description: 'Mrs. Smith, an 80-year-old woman, needs meals prepared for one week following her knee surgery. She has no dietary restrictions but prefers simple, easy-to-digest food.',
-    location: 'East Side',
     requiredHelp: ['Cooking'],
     status: 'Open',
     date: '2024-08-15',
+    locations: [
+      { type: 'Residence', address: '456 Oak Ave, East Side', contactName: 'Mrs. Smith', contactRelation: 'Self' },
+      { type: 'Hospital', address: '789 Pine St, East Side General', ward: 'Surgical Recovery, Room 302', contactName: 'Nurse Johnson', contactRelation: 'Medical Staff'}
+    ],
+    nextOfKin: { name: 'John Smith', relation: 'Son', phone: '555-0301' }
   },
   {
     id: 'case-002',
     title: 'Childcare for the Davis Family',
     description: 'A single mother needs help with her two children (ages 4 and 6) on Tuesday and Thursday afternoons while she attends job interviews.',
-    location: 'Downtown',
     requiredHelp: ['Childcare'],
     status: 'In Progress',
     assignedVolunteerId: 'vol-004',
     date: '2024-08-10',
+    locations: [{ type: 'Residence', address: '123 Main St, Downtown', contactName: 'Jane Davis', contactRelation: 'Self' }],
+    nextOfKin: { name: 'Mary Davis', relation: 'Grandmother', phone: '555-0302' }
   },
   {
     id: 'case-003',
     title: 'Hospital Visits for Mr. Lee',
     description: 'Mr. Lee is alone in the hospital and would appreciate some company. He enjoys talking about history and playing chess.',
-    location: 'Downtown',
     requiredHelp: ['Hospital Visits'],
     status: 'Open',
     date: '2024-08-12',
+    locations: [{ type: 'Hospital', address: '101 Medical Plaza, Downtown Central Hospital', ward: 'Cardiology, Room 501', contactName: 'Mr. Lee', contactRelation: 'Self' }],
+    nextOfKin: { name: 'Sue Lee', relation: 'Daughter', phone: '555-0303' }
   },
   {
     id: 'case-004',
     title: 'Organize Donation Drive',
     description: 'Need help sorting and organizing donated items for the upcoming community charity event. The event is next month.',
-    location: 'North Suburbs',
     requiredHelp: ['Arranging', 'Home Help'],
     status: 'Closed',
     assignedVolunteerId: 'vol-002',
     date: '2024-07-20',
+    locations: [{ type: 'Other', address: '202 Community Hall, North Suburbs', contactName: 'Event Coordinator', contactRelation: 'Staff' }],
+    nextOfKin: { name: 'N/A', relation: '', phone: '' }
   },
 ];
 
@@ -176,4 +183,14 @@ export const smsResponses: SmsResponse[] = [
     day: 'Friday',
     helpType: 'Hospital Visits',
   },
+];
+
+export const activities: Activity[] = [
+    { id: 'act-001', caseId: 'case-002', actorId: 'vol-004', type: 'volunteering', details: 'Provided childcare for 2 hours.', date: '2024-08-11' },
+    { id: 'act-002', caseId: 'case-002', actorId: 'drv-001', type: 'driving', details: 'Transport from home to interview.', date: '2024-08-11' },
+    { id: 'act-003', caseId: 'case-004', actorId: 'vol-002', type: 'volunteering', details: 'Sorted donations for 4 hours.', date: '2024-07-22' },
+    { id: 'act-004', caseId: 'case-001', actorId: 'vol-003', type: 'volunteering', details: 'Prepared and delivered meals.', date: '2024-08-16' },
+    { id: 'act-005', caseId: 'case-003', actorId: 'vol-001', type: 'volunteering', details: 'Visited and played chess.', date: '2024-08-13' },
+    { id: 'act-006', caseId: 'case-003', actorId: 'vol-006', type: 'volunteering', details: 'Visited and provided company.', date: '2024-08-15' },
+    { id: 'act-007', caseId: 'case-002', type: 'status_change', details: 'Status changed to In Progress.', date: '2024-08-10' },
 ];

@@ -28,7 +28,8 @@ import {
 } from '@/components/ui/select';
 import { helpTypes, type HelpType, type Volunteer } from '@/lib/types';
 import { HelpTypeIcon } from '@/components/icons';
-import { ChevronDown, ListFilter } from 'lucide-react';
+import { ChevronDown, ListFilter, Eye } from 'lucide-react';
+import Link from 'next/link';
 
 export function VolunteerList({ volunteers }: { volunteers: Volunteer[] }) {
   const [genderFilter, setGenderFilter] = React.useState('all');
@@ -118,6 +119,7 @@ export function VolunteerList({ volunteers }: { volunteers: Volunteer[] }) {
               <TableHead>Location</TableHead>
               <TableHead>Help Types</TableHead>
               <TableHead>Availability</TableHead>
+              <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -127,14 +129,20 @@ export function VolunteerList({ volunteers }: { volunteers: Volunteer[] }) {
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <Avatar>
-                        <AvatarImage src={volunteer.avatarUrl} alt={volunteer.name} data-ai-hint="person smiling" />
+                        <AvatarImage
+                          src={volunteer.avatarUrl}
+                          alt={volunteer.name}
+                          data-ai-hint="person smiling"
+                        />
                         <AvatarFallback>
                           {volunteer.name.charAt(0)}
                         </AvatarFallback>
                       </Avatar>
                       <div>
                         <p className="font-medium">{volunteer.name}</p>
-                        <p className="text-sm text-muted-foreground">{volunteer.gender}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {volunteer.gender}
+                        </p>
                       </div>
                     </div>
                   </TableCell>
@@ -154,11 +162,19 @@ export function VolunteerList({ volunteers }: { volunteers: Volunteer[] }) {
                     </div>
                   </TableCell>
                   <TableCell>{volunteer.availability}</TableCell>
+                  <TableCell>
+                    <Button variant="ghost" size="icon" asChild>
+                      <Link href={`/volunteers/${volunteer.id}`}>
+                        <Eye className="h-4 w-4" />
+                        <span className="sr-only">View Details</span>
+                      </Link>
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={4} className="h-24 text-center">
+                <TableCell colSpan={5} className="h-24 text-center">
                   No volunteers found.
                 </TableCell>
               </TableRow>
