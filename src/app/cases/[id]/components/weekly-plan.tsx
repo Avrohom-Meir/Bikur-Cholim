@@ -172,7 +172,7 @@ function TaskDetails({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onT
                     <DialogTrigger asChild>
                          <Button variant="outline" size="sm"><Pencil /> Edit Task</Button>
                     </DialogTrigger>
-                    <DialogContent className="max-w-2xl">
+                    <DialogContent className="max-w-3xl">
                         <DialogHeader>
                             <DialogTitle>Edit Task</DialogTitle>
                             <DialogDescription>Update the details for this task.</DialogDescription>
@@ -334,7 +334,7 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
                 <DialogTrigger asChild>
                     <Button size="sm" className='w-full sm:w-auto'><PlusCircle className="mr-2 h-4 w-4" /> Add Task</Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-2xl">
+                <DialogContent className="max-w-3xl">
                     <DialogHeader>
                         <DialogTitle>Add New Task to Plan</DialogTitle>
                         <DialogDescription>Fill out the details for the new task for case: {caseData.title}</DialogDescription>
