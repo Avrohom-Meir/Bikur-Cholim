@@ -9,8 +9,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { daysOfWeek, type Case, type CaseTask } from '@/lib/types';
-import { CheckCircle, Circle, CalendarDays, PlusCircle } from 'lucide-react';
+import { daysOfWeek, type Case, type CaseTask, type TaskAssignment } from '@/lib/types';
+import { CheckCircle, Circle, CalendarDays, PlusCircle, AlertTriangle } from 'lucide-react';
 import { drivers, volunteers } from '@/lib/data';
 import {
   Avatar,
@@ -35,73 +35,88 @@ import {
   } from '@/components/ui/dialog';
 import { AddTaskForm } from './add-task-form';
 import { useToast } from '@/hooks/use-toast';
+import { Separator } from '@/components/ui/separator';
 
-function TaskCard({ task }: { task: CaseTask }) {
-  const assignedPersonnel = (task.assignedTo || [])
-    .map(id => {
-      const volunteer = volunteers.find(v => v.id === id);
-      if (volunteer) return volunteer;
-      const driver = drivers.find(d => d.id === id);
-      if (driver) return driver;
-      return null;
-    })
-    .filter(Boolean);
-
-  return (
-    <div className="rounded-lg border bg-card p-3 text-sm">
-      <div className="flex items-start justify-between">
-        <div className='space-y-1'>
-            <p className="font-semibold">{task.title}</p>
-            <p className="text-xs text-muted-foreground">{task.taskType}</p>
-        </div>
-        {task.status === 'Arranged' ? (
-          <CheckCircle className="h-5 w-5 text-green-500" />
+function AssignmentRow({ assignment }: { assignment: TaskAssignment }) {
+    const assignedPersonnel = assignment.assignedTo
+      .map(id => {
+        const volunteer = volunteers.find(v => v.id === id);
+        if (volunteer) return { ...volunteer, type: 'volunteer' };
+        const driver = drivers.find(d => d.id === id);
+        if (driver) return { ...driver, type: 'driver' };
+        return null;
+      })
+      .filter(Boolean);
+  
+    return (
+      <div className="flex items-center justify-between py-2">
+        <span className="text-xs font-semibold uppercase text-muted-foreground">{assignment.type}</span>
+        {assignedPersonnel.length > 0 ? (
+            <div className="flex items-center gap-2">
+                <div className="flex -space-x-2 overflow-hidden">
+                    <TooltipProvider>
+                        {assignedPersonnel.map(person => (
+                            <Tooltip key={person!.id}>
+                                <TooltipTrigger asChild>
+                                    <Avatar className="h-6 w-6 border-2 border-background">
+                                        <AvatarImage src={person!.avatarUrl} alt={person!.name} />
+                                        <AvatarFallback>{person!.name.charAt(0)}</AvatarFallback>
+                                    </Avatar>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{person!.name}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        ))}
+                    </TooltipProvider>
+                </div>
+            </div>
         ) : (
-          <Circle className="h-5 w-5 text-yellow-500" />
+            <Badge variant="outline" className='gap-1.5 text-xs border-dashed'><AlertTriangle className='h-3 w-3' /> Open</Badge>
         )}
       </div>
-      {task.status === 'Arranged' && assignedPersonnel.length > 0 && (
-        <div className="mt-2 flex items-center justify-end gap-2 pt-2 border-t border-dashed">
-            <span className="text-xs text-muted-foreground">Arranged with:</span>
-            <div className="flex -space-x-2 overflow-hidden">
-            <TooltipProvider>
-                {assignedPersonnel.map(person => (
-                    <Tooltip key={person!.id}>
-                        <TooltipTrigger asChild>
-                            <Avatar className="h-6 w-6 border-2 border-background">
-                                <AvatarImage src={person!.avatarUrl} alt={person!.name} />
-                                <AvatarFallback>{person!.name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            <p>{person!.name}</p>
-                        </TooltipContent>
-                    </Tooltip>
-                ))}
-            </TooltipProvider>
-            </div>
+    );
+  }
+
+function TaskCard({ task }: { task: CaseTask }) {
+    const statusIcon = {
+        'Arranged': <CheckCircle className="h-5 w-5 text-green-500" />,
+        'Partially Arranged': <Circle className="h-5 w-5 text-yellow-500" />,
+        'Open': <AlertTriangle className="h-5 w-5 text-orange-500" />,
+    }[task.status];
+  
+    return (
+      <div className="rounded-lg border bg-card p-3 text-sm">
+        <div className="flex items-start justify-between mb-2">
+            <p className="font-semibold">{task.title}</p>
+            {statusIcon}
         </div>
-      )}
-    </div>
-  );
-}
+        <Separator className='my-2' />
+        <div className="space-y-1">
+            {task.assignments.map((assignment, index) => (
+                <AssignmentRow key={index} assignment={assignment} />
+            ))}
+        </div>
+      </div>
+    );
+  }
 
 export function WeeklyPlan({ caseData: initialCaseData }: { caseData: Case }) {
   const [caseData, setCaseData] = React.useState(initialCaseData);
   const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
   const { toast } = useToast();
 
-  const handleTaskAdd = (newTaskData: { title: string; taskType: string; day: string; assignedTo?: string[] }) => {
+  const handleTaskAdd = (newTaskData: { title: string; day: string }) => {
     // In a real app, this would be a mutation to a database.
     // For now, we'll just update local state.
+    // This is simplified for now.
     const newTask: CaseTask = {
         id: `task-${Date.now()}`,
         caseId: caseData.id,
         title: newTaskData.title,
         day: newTaskData.day as any,
-        taskType: newTaskData.taskType,
-        status: (newTaskData.assignedTo && newTaskData.assignedTo.length > 0) ? 'Arranged' : 'Open',
-        assignedTo: newTaskData.assignedTo,
+        status: 'Open',
+        assignments: [], // Default to no assignments
     };
 
     const updatedTasks = [...(caseData.tasks || []), newTask];
@@ -122,7 +137,8 @@ export function WeeklyPlan({ caseData: initialCaseData }: { caseData: Case }) {
 
   const totalTasks = tasks.length;
   const arrangedTasks = tasks.filter(t => t.status === 'Arranged').length;
-  const openTasks = totalTasks - arrangedTasks;
+  const openTasks = tasks.filter(t => t.status === 'Open').length;
+  const partialTasks = tasks.filter(t => t.status === 'Partially Arranged').length;
 
   if (!tasks || tasks.length === 0) {
     return (
@@ -181,10 +197,11 @@ export function WeeklyPlan({ caseData: initialCaseData }: { caseData: Case }) {
         <CardDescription>
           A day-by-day overview of the scheduled tasks for this case.
         </CardDescription>
-        <div className="flex gap-4 pt-2 text-sm">
+        <div className="flex flex-wrap gap-2 pt-2 text-sm">
             <Badge variant='outline'>{totalTasks} Total Tasks</Badge>
             <Badge className='bg-green-100 text-green-800'>{arrangedTasks} Arranged</Badge>
-            <Badge className='bg-yellow-100 text-yellow-800'>{openTasks} Open</Badge>
+            <Badge className='bg-yellow-100 text-yellow-800'>{partialTasks} Partially Arranged</Badge>
+            <Badge className='bg-orange-100 text-orange-800'>{openTasks} Open</Badge>
         </div>
       </CardHeader>
       <CardContent>

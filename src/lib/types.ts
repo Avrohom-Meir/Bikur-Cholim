@@ -1,4 +1,5 @@
 
+
 export const helpTypes = [
   'Home Help',
   'Childcare',
@@ -29,14 +30,18 @@ export const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday
 
 export type DayOfWeek = (typeof daysOfWeek)[number];
 
+export type TaskAssignment = {
+    type: string;
+    assignedTo: string[]; // volunteerId or driverId
+};
+
 export type CaseTask = {
-  id: string;
+  id:string;
   caseId: string;
   day: DayOfWeek;
   title: string;
-  taskType: string;
-  status: 'Open' | 'Arranged';
-  assignedTo?: string[]; // volunteerId or driverId
+  status: 'Open' | 'Partially Arranged' | 'Arranged';
+  assignments: TaskAssignment[];
 };
 
 export type Volunteer = {

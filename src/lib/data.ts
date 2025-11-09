@@ -104,16 +104,81 @@ export const drivers: Driver[] = [
 ];
 
 const caseTasks: CaseTask[] = [
-  { id: 'task-001', caseId: 'case-001', day: 'Monday', title: 'Prepare lunch', taskType: 'Cook Food', status: 'Arranged', assignedTo: ['vol-003'] },
-  { id: 'task-002', caseId: 'case-001', day: 'Tuesday', title: 'Transport to doctor', taskType: 'Transport', status: 'Arranged', assignedTo: ['drv-001'] },
-  { id: 'task-003', caseId: 'case-001', day: 'Wednesday', title: 'Prepare dinner', taskType: 'Cook Food', status: 'Open' },
-  { id: 'task-004', caseId: 'case-002', day: 'Tuesday', title: 'Pick up from school', taskType: 'School Run', status: 'Arranged', assignedTo: ['drv-002'] },
-  { id: 'task-005', caseId: 'case-002', day: 'Tuesday', title: 'Playtime', taskType: 'Play with Children', status: 'Arranged', assignedTo: ['vol-004'] },
-  { id: 'task-006', caseId: 'case-002', day: 'Thursday', title: 'Pick up from school', taskType: 'School Run', status: 'Open' },
-  { id: 'task-007', caseId: 'case-002', day: 'Thursday', title: 'Help with homework', taskType: 'Learn with Children', status: 'Arranged', assignedTo: ['vol-004'] },
-  { id: 'task-008', caseId: 'case-003', day: 'Monday', title: 'Visit in hospital', taskType: 'Hospital Visits', status: 'Arranged', assignedTo: ['vol-001'] },
-  { id: 'task-009', caseId: 'case-003', day: 'Wednesday', title: 'Visit in hospital', taskType: 'Hospital Visits', status: 'Arranged', assignedTo: ['vol-006'] },
-  { id: 'task-010', caseId: 'case-003', day: 'Friday', title: 'Visit in hospital', taskType: 'Hospital Visits', status: 'Open' },
+    { 
+        id: 'task-001', 
+        caseId: 'case-001', 
+        day: 'Monday', 
+        title: 'Dinner Prep & Delivery', 
+        status: 'Arranged', 
+        assignments: [
+            { type: 'Cooking', assignedTo: ['vol-003'] },
+            { type: 'Transport', assignedTo: ['drv-001'] }
+        ] 
+    },
+    { 
+        id: 'task-002', 
+        caseId: 'case-001', 
+        day: 'Wednesday', 
+        title: 'Dinner Prep & Delivery', 
+        status: 'Partially Arranged', 
+        assignments: [
+            { type: 'Cooking', assignedTo: ['vol-001'] },
+            { type: 'Transport', assignedTo: [] }
+        ] 
+    },
+    { 
+        id: 'task-003', 
+        caseId: 'case-001', 
+        day: 'Friday', 
+        title: 'Dinner Prep & Delivery', 
+        status: 'Open', 
+        assignments: [
+            { type: 'Cooking', assignedTo: [] },
+            { type: 'Transport', assignedTo: [] }
+        ]
+    },
+    { 
+        id: 'task-004', 
+        caseId: 'case-002', 
+        day: 'Tuesday', 
+        title: 'Afternoon Childcare', 
+        status: 'Arranged', 
+        assignments: [
+            { type: 'School Run', assignedTo: ['drv-002'] },
+            { type: 'Play with Children', assignedTo: ['vol-004'] },
+        ]
+    },
+    { 
+        id: 'task-005', 
+        caseId: 'case-002', 
+        day: 'Thursday', 
+        title: 'Afternoon Childcare', 
+        status: 'Partially Arranged', 
+        assignments: [
+            { type: 'School Run', assignedTo: [] },
+            { type: 'Learn with Children', assignedTo: ['vol-004'] },
+        ]
+    },
+    { 
+        id: 'task-008', 
+        caseId: 'case-003', 
+        day: 'Monday', 
+        title: 'Hospital Companion', 
+        status: 'Arranged', 
+        assignments: [
+            { type: 'Hospital Visits', assignedTo: ['vol-001', 'vol-006'] }
+        ]
+    },
+    { 
+        id: 'task-010', 
+        caseId: 'case-003', 
+        day: 'Friday', 
+        title: 'Hospital Companion', 
+        status: 'Open',
+        assignments: [
+            { type: 'Hospital Visits', assignedTo: [] }
+        ]
+    },
 ];
 
 export const cases: Case[] = [
