@@ -36,7 +36,7 @@ export type CaseTask = {
   title: string;
   taskType: string;
   status: 'Open' | 'Arranged';
-  assignedTo?: string; // volunteerId or driverId
+  assignedTo?: string[]; // volunteerId or driverId
 };
 
 export type Volunteer = {
