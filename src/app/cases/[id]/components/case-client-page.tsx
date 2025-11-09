@@ -36,6 +36,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { CaseEditForm } from './case-edit-form';
 import { useToast } from '@/hooks/use-toast';
 import { AddExpenseForm } from './add-expense-form';
+import { format } from 'date-fns';
 
 function ActivityItem({ activity }: { activity: Activity }) {
   const actor = volunteers.find((v) => v.id === activity.actorId) || drivers.find((d) => d.id === activity.actorId);
@@ -92,7 +93,7 @@ function CaseExpenses({ caseData, onUpdateExpenses }: { caseData: Case, onUpdate
     const { toast } = useToast();
 
     const handleExpenseAdd = (newExpenseData: Omit<CaseExpense, 'id'>) => {
-        const newExpense = { ...newExpenseData, id: `exp-${Date.now()}` } as CaseExpense;
+        const newExpense = { ...newExpenseData, id: `exp-${Date.now()}`, date: format(newExpenseData.date, 'yyyy-MM-dd') };
         const updatedExpenses = [...(caseData.expenses || []), newExpense];
         onUpdateExpenses(updatedExpenses);
         toast({
@@ -130,7 +131,7 @@ function CaseExpenses({ caseData, onUpdateExpenses }: { caseData: Case, onUpdate
                                 <div key={exp.id} className="flex justify-between items-center text-sm">
                                     <div>
                                         <p>{exp.description}</p>
-                                        <p className="text-xs text-muted-foreground">{exp.date}</p>
+                                        <p className="text-xs text-muted-foreground">{format(new Date(exp.date), 'PPP')}</p>
                                     </div>
                                     <p className="font-medium">${exp.amount.toFixed(2)}</p>
                                 </div>
@@ -213,7 +214,7 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
           <Card>
             <CardHeader>
               <CardTitle>{caseData.title}</CardTitle>
-              <CardDescription>Created on {caseData.date}</CardDescription>
+              <CardDescription>Created on {format(new Date(caseData.date), 'PPP')}</CardDescription>
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground">{caseData.description}</p>

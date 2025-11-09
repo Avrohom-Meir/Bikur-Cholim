@@ -97,7 +97,7 @@ export type NextOfKin = {
 
 export type CaseExpense = {
     id: string;
-    date: string; // YYYY-MM-DD
+    date: string;
     amount: number;
     description: string;
 }
