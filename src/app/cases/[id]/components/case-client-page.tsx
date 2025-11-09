@@ -32,7 +32,7 @@ import {
   MapPin,
   CalendarDays,
 } from 'lucide-react';
-import { Activity, Case, CaseExpense, CaseLocation, CaseTask } from '@/lib/types';
+import { Activity, Case, CaseExpense, CaseLocation, CaseTask, Driver, Volunteer } from '@/lib/types';
 import { WeeklyPlan } from './weekly-plan';
 import * as React from 'react';
 import { CaseLocations } from './case-locations';
@@ -46,16 +46,78 @@ import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc, Timestamp } from 'firebase/firestore';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
-function CaseActivityTable({ caseId }: { caseId: string }) {
-    // This component still uses mock data. This can be migrated in a future step.
-    const caseActivities = activities
-        .filter(act => act.caseId === caseId)
-        .sort((a,b) => new Date(b.date as string).getTime() - new Date(a.date as string).getTime());
+function ActorProfile({ actorId }: { actorId: string }) {
+    const firestore = useFirestore();
+    
+    // Attempt to fetch as a volunteer
+    const volunteerRef = useMemoFirebase(() => doc(firestore, 'volunteers', actorId), [firestore, actorId]);
+    const { data: volunteerData } = useDoc<Volunteer>(volunteerRef);
 
-    const getActor = (activity: Activity) => {
-        if (!activity.actorId) return null;
-        return volunteers.find((v) => v.id === activity.actorId) || drivers.find((d) => d.id === activity.actorId);
+    // Attempt to fetch as a driver
+    const driverRef = useMemoFirebase(() => doc(firestore, 'drivers', actorId), [firestore, actorId]);
+    const { data: driverData } = useDoc<Driver>(driverRef);
+
+    if (volunteerData) {
+        return (
+            <Link href={`/volunteers/${volunteerData.id}`} className="font-semibold text-primary hover:underline flex items-center gap-2">
+                <Avatar className='h-6 w-6'>
+                    <AvatarImage src={volunteerData.avatarUrl} alt={volunteerData.name} />
+                    <AvatarFallback>{volunteerData.name.charAt(0)}</AvatarFallback>
+                </Avatar>
+                {volunteerData.name}
+            </Link>
+        );
     }
+
+    if (driverData) {
+        return (
+            <Link href={`/drivers/${driverData.id}`} className="font-semibold text-primary hover:underline flex items-center gap-2">
+                <Avatar className='h-6 w-6'>
+                    <AvatarImage src={driverData.avatarUrl} alt={driverData.name} />
+                    <AvatarFallback>{driverData.name.charAt(0)}</AvatarFallback>
+                </Avatar>
+                {driverData.name}
+            </Link>
+        );
+    }
+    
+    return <p>System</p>;
+}
+
+
+function CaseActivityTable({ caseData }: { caseData: Case }) {
+    const [generatedActivities, setGeneratedActivities] = React.useState<Activity[]>([]);
+
+    React.useEffect(() => {
+        const newActivities: Activity[] = [];
+        (caseData.tasks || []).forEach(task => {
+            const taskDate = task.date instanceof Timestamp ? task.date : Timestamp.fromDate(new Date(task.date as string));
+            task.assignments.forEach(assignment => {
+                assignment.assignedTo.forEach(assigneeId => {
+                    const isDriverTask = ['Transport', 'School Run'].includes(assignment.type);
+                    newActivities.push({
+                        id: `${task.id}-${assignment.type}-${assigneeId}`,
+                        caseId: caseData.id,
+                        actorId: assigneeId,
+                        type: isDriverTask ? 'driving' : 'volunteering',
+                        details: `Assigned to ${assignment.type} for '${task.title}'`,
+                        date: taskDate,
+                    });
+                });
+            });
+        });
+        
+        // Sort by date descending
+        newActivities.sort((a, b) => {
+            const dateA = a.date instanceof Timestamp ? a.date.toMillis() : new Date(a.date as string).getTime();
+            const dateB = b.date instanceof Timestamp ? b.date.toMillis() : new Date(b.date as string).getTime();
+            return dateB - dateA;
+        });
+
+        setGeneratedActivities(newActivities);
+
+    }, [caseData.tasks, caseData.id]);
+    
 
     const renderIcon = (type: Activity['type']) => {
         switch (type) {
@@ -85,38 +147,24 @@ function CaseActivityTable({ caseId }: { caseId: string }) {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {caseActivities.length > 0 ? caseActivities.map(act => {
-                            const actor = getActor(act);
-                            return (
-                                <TableRow key={act.id}>
-                                    <TableCell>{formatDate(act.date)}</TableCell>
-                                    <TableCell>
-                                        {actor ? (
-                                             <Link
-                                                href={act.type === 'volunteering' ? `/volunteers/${actor.id}` : `/drivers/${actor.id}`}
-                                                className="font-semibold text-primary hover:underline flex items-center gap-2"
-                                            >
-                                                <Avatar className='h-6 w-6'>
-                                                    <AvatarImage src={actor.avatarUrl} alt={actor.name} />
-                                                    <AvatarFallback>{actor.name.charAt(0)}</AvatarFallback>
-                                                </Avatar>
-                                                {actor.name}
-                                            </Link>
-                                        ) : 'System'}
-                                    </TableCell>
-                                    <TableCell>
-                                        <div className='flex items-center gap-2'>
-                                            {renderIcon(act.type)}
-                                            <span className='capitalize'>{act.type.replace('_', ' ')}</span>
-                                        </div>
-                                    </TableCell>
-                                    <TableCell>{act.details}</TableCell>
-                                </TableRow>
-                            )
-                        }) : (
+                        {generatedActivities.length > 0 ? generatedActivities.map(act => (
+                            <TableRow key={act.id}>
+                                <TableCell>{formatDate(act.date)}</TableCell>
+                                <TableCell>
+                                    {act.actorId ? <ActorProfile actorId={act.actorId} /> : 'System'}
+                                </TableCell>
+                                <TableCell>
+                                    <div className='flex items-center gap-2'>
+                                        {renderIcon(act.type)}
+                                        <span className='capitalize'>{act.type.replace('_', ' ')}</span>
+                                    </div>
+                                </TableCell>
+                                <TableCell>{act.details}</TableCell>
+                            </TableRow>
+                        )) : (
                             <TableRow>
                                 <TableCell colSpan={4} className="h-24 text-center">
-                                    No activities recorded for this case yet.
+                                    No assignments recorded for this case yet.
                                 </TableCell>
                             </TableRow>
                         )}
@@ -297,7 +345,7 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
           <EnhancedWeeklyPlan caseData={caseData} onUpdateTasks={handleUpdateTasks} />
           <Card>
             <CardContent className="pt-6">
-                <CaseActivityTable caseId={caseData.id} />
+                <CaseActivityTable caseData={caseData} />
             </CardContent>
           </Card>
         </div>
@@ -410,3 +458,5 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
     </div>
   );
 }
+
+    
