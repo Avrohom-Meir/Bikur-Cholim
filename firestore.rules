@@ -24,9 +24,7 @@ service cloud.firestore {
      * @principle Allows public read access while enforcing document ownership for writes.
      */
     match /cases/{caseId} {
-      allow get, list: if true;
-      allow create: if isSignedIn();
-      allow update, delete: if isSignedIn();
+      allow read, write: if true;
     }
 
     /**
@@ -39,9 +37,7 @@ service cloud.firestore {
      * @principle Allows public read access while enforcing document ownership for writes.
      */
     match /volunteers/{volunteerId} {
-      allow get, list: if true;
-      allow create: if isSignedIn();
-      allow update, delete: if isSignedIn();
+      allow read, write: if true;
     }
 
     /**
@@ -54,9 +50,7 @@ service cloud.firestore {
      * @principle Allows public read access while enforcing document ownership for writes.
      */
     match /drivers/{driverId} {
-      allow get, list: if true;
-      allow create: if isSignedIn();
-      allow update, delete: if isSignedIn();
+      allow read, write: if true;
     }
 
     /**
@@ -69,9 +63,7 @@ service cloud.firestore {
      * @principle Enforces ownership for SMS responses based on the parent case.
      */
     match /cases/{caseId}/smsResponses/{smsResponseId} {
-      allow get, list: if true;
-      allow create: if isSignedIn();
-      allow update, delete: if isSignedIn();
+      allow read, write: if true;
     }
 
     /**
@@ -80,7 +72,7 @@ service cloud.firestore {
      * @allow (read, write): Any signed-in user can manage dispatches.
      */
     match /dispatches/{dispatchId} {
-        allow read, write: if isSignedIn();
+        allow read, write: if true;
     }
 
     /**
@@ -89,7 +81,7 @@ service cloud.firestore {
      * @allow (read, write): Any signed-in user can manage responses.
      */
     match /responses/{responseId} {
-        allow read, write: if isSignedIn();
+        allow read, write: if true;
     }
 
     // ---- Helper functions ----
