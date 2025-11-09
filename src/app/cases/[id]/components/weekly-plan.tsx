@@ -294,19 +294,15 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
   const partialTasks = tasks.filter(t => t.status === 'Partially Arranged').length;
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2">
-                <CalendarDays /> Weekly Plan
-            </CardTitle>
+    <div>
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-4">
             <div className="flex items-center gap-2">
                 <Button variant="outline" size="icon" onClick={() => changeWeek('prev')}><ChevronLeft className="h-4 w-4" /></Button>
                 <Popover>
                     <PopoverTrigger asChild>
                     <Button
                         variant={"outline"}
-                        className={cn("w-[280px] justify-start text-left font-normal")}
+                        className={cn("w-full sm:w-[280px] justify-start text-left font-normal")}
                     >
                         <CalendarIcon className="mr-2 h-4 w-4" />
                         {format(weekStart, 'LLL dd, y')} - {format(weekEnd, 'LLL dd, y')}
@@ -325,7 +321,7 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
             </div>
             <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
                 <DialogTrigger asChild>
-                    <Button size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Add Task</Button>
+                    <Button size="sm" className='w-full sm:w-auto'><PlusCircle className="mr-2 h-4 w-4" /> Add Task</Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-2xl">
                     <DialogHeader>
@@ -341,15 +337,14 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
             </Dialog>
         </div>
         {tasks.length > 0 && (
-             <div className="flex flex-wrap gap-2 pt-4 text-sm">
+             <div className="flex flex-wrap gap-2 text-sm mb-4">
                 <Badge variant='outline'>{totalTasks} Total Tasks</Badge>
                 <Badge className='bg-green-100 text-green-800'>{arrangedTasks} Arranged</Badge>
                 <Badge className='bg-yellow-100 text-yellow-800'>{partialTasks} Partially Arranged</Badge>
                 <Badge className='bg-orange-100 text-orange-800'>{openTasks} Open</Badge>
             </div>
         )}
-      </CardHeader>
-      <CardContent>
+      <div>
         {tasks.length === 0 ? (
              <div className="flex flex-col items-center justify-center rounded-md border border-dashed p-8 text-center">
                 <p className="text-muted-foreground">No weekly plan has been created for this case yet.</p>
@@ -376,7 +371,7 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
                 })}
             </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
