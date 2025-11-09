@@ -104,9 +104,9 @@ export const drivers: Driver[] = [
 ];
 
 const caseTasks: CaseTask[] = [
-  { id: 'task-001', caseId: 'case-001', day: 'Monday', title: 'Prepare lunch', taskType: 'Cooking', status: 'Arranged', assignedTo: 'vol-003' },
-  { id: 'task-002', caseId: 'case-001', day: 'Tuesday', title: 'Doctor Appointment', taskType: 'Appointment', status: 'Arranged', assignedTo: 'drv-001' },
-  { id: 'task-003', caseId: 'case-001', day: 'Wednesday', title: 'Prepare dinner', taskType: 'Cooking', status: 'Open' },
+  { id: 'task-001', caseId: 'case-001', day: 'Monday', title: 'Prepare lunch', taskType: 'Cook Food', status: 'Arranged', assignedTo: 'vol-003' },
+  { id: 'task-002', caseId: 'case-001', day: 'Tuesday', title: 'Transport to doctor', taskType: 'Transport', status: 'Arranged', assignedTo: 'drv-001' },
+  { id: 'task-003', caseId: 'case-001', day: 'Wednesday', title: 'Prepare dinner', taskType: 'Cook Food', status: 'Open' },
   { id: 'task-004', caseId: 'case-002', day: 'Tuesday', title: 'Pick up from school', taskType: 'School Run', status: 'Arranged', assignedTo: 'drv-002' },
   { id: 'task-005', caseId: 'case-002', day: 'Tuesday', title: 'Playtime', taskType: 'Play with Children', status: 'Arranged', assignedTo: 'vol-004' },
   { id: 'task-006', caseId: 'case-002', day: 'Thursday', title: 'Pick up from school', taskType: 'School Run', status: 'Open' },

@@ -34,7 +34,7 @@ export type CaseTask = {
   caseId: string;
   day: DayOfWeek;
   title: string;
-  taskType: TaskType;
+  taskType: string;
   status: 'Open' | 'Arranged';
   assignedTo?: string; // volunteerId or driverId
 };
