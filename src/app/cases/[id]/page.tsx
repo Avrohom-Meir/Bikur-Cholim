@@ -6,6 +6,23 @@ import * as React from 'react';
 import { doc, getDoc, Timestamp } from 'firebase/firestore';
 import { getSdks } from '@/firebase/server';
 
+const serializeDate = (date: any): string | null => {
+    if (!date) return null;
+    if (date instanceof Timestamp) {
+        return date.toDate().toISOString();
+    }
+    if (date instanceof Date) {
+        return date.toISOString();
+    }
+    // If it's already a string, assume it's in the correct format
+    if (typeof date === 'string') {
+        return date;
+    }
+    // Return null for any other type to avoid crashes
+    return null;
+}
+
+
 export default async function CaseDetailPage({ params }: { params: { id: string } }) {
   const { id } = params;
   const { firestore } = getSdks();
@@ -22,14 +39,14 @@ export default async function CaseDetailPage({ params }: { params: { id: string 
   const caseData = { 
     id: caseSnap.id, 
     ...rawData,
-    date: rawData.date instanceof Timestamp ? rawData.date.toDate().toISOString() : rawData.date,
+    date: serializeDate(rawData.date),
     tasks: (rawData.tasks || []).map((task: any) => ({
       ...task,
-      date: task.date instanceof Timestamp ? task.date.toDate().toISOString() : task.date,
+      date: serializeDate(task.date),
     })),
     expenses: (rawData.expenses || []).map((expense: any) => ({
       ...expense,
-      date: expense.date instanceof Timestamp ? expense.date.toDate().toISOString() : expense.date,
+      date: serializeDate(expense.date),
     })),
   } as Case;
 
