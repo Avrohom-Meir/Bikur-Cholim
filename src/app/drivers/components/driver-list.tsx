@@ -22,13 +22,16 @@ import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
-export function DriverList() {
+export function DriverList({ initialDrivers }: { initialDrivers: Driver[] }) {
   const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
 
   const driversCollection = useMemoFirebase(() => collection(firestore, 'drivers'), [firestore]);
+  // Use the useCollection hook to get real-time updates, but use initialDrivers for the first render
   const { data: drivers, isLoading } = useCollection<Driver>(driversCollection);
+
+  const displayDrivers = drivers || initialDrivers;
 
   const handleDriverCreate = (driverValues: Omit<Driver, 'id' | 'payments' | 'avatarUrl'> & { avatarUrl?: string }) => {
     const driverToAdd = {
@@ -79,14 +82,14 @@ export function DriverList() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading ? (
+            {isLoading && displayDrivers.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="h-24 text-center">
                   Loading drivers...
                 </TableCell>
               </TableRow>
-            ) : drivers && drivers.length > 0 ? (
-              drivers.map((driver) => (
+            ) : displayDrivers && displayDrivers.length > 0 ? (
+              displayDrivers.map((driver) => (
                 <TableRow key={driver.id}>
                   <TableCell>
                     <div className="flex items-center gap-3">
