@@ -19,10 +19,9 @@ import {
   ArrowLeft,
   Car,
   HeartHandshake,
-  PlusCircle,
   User,
 } from 'lucide-react';
-import { Activity, Case, CaseLocation, CaseTask } from '@/lib/types';
+import { Activity, CaseLocation, CaseTask } from '@/lib/types';
 import { WeeklyPlan } from './components/weekly-plan';
 import * as React from 'react';
 import { CaseLocations } from './components/case-locations';
@@ -78,7 +77,7 @@ function ActivityItem({ activity }: { activity: Activity }) {
 }
 
 export default function CaseDetailPage({ params }: { params: { id: string } }) {
-  const { id } = params;
+  const id = params.id;
   const initialCaseData = cases.find((c) => c.id === id);
 
   const [caseData, setCaseData] = React.useState(initialCaseData);
