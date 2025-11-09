@@ -16,7 +16,7 @@ import Link from 'next/link';
 import { TaskEditor } from '@/components/task-editor';
 import { Dialog, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { doc } from 'firebase/firestore';
+import { doc, Timestamp } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
@@ -112,6 +112,10 @@ export function DailyDispatchView({ initialCases }: { initialCases: Case[] }) {
   const { toast } = useToast();
   const firestore = useFirestore();
 
+  React.useEffect(() => {
+    setAllCases(initialCases);
+  }, [initialCases]);
+
   const handleTaskUpdate = (updatedTask: CaseTask) => {
     const caseToUpdate = allCases.find(c => c.id === updatedTask.caseId);
     if (!caseToUpdate) return;
@@ -122,7 +126,16 @@ export function DailyDispatchView({ initialCases }: { initialCases: Case[] }) {
     setAllCases(newAllCases);
 
     const caseRef = doc(firestore, 'cases', updatedTask.caseId);
-    updateDocumentNonBlocking(caseRef, { tasks: updatedTasksForCase });
+    
+    const tasksForFirestore = updatedTasksForCase.map(task => {
+        const taskDate = typeof task.date === 'string' ? new Date(task.date) : task.date;
+        return {
+            ...task,
+            date: taskDate instanceof Date ? Timestamp.fromDate(taskDate) : taskDate,
+        }
+    });
+
+    updateDocumentNonBlocking(caseRef, { tasks: tasksForFirestore });
 
     toast({
         title: "Task Updated",
@@ -134,7 +147,7 @@ export function DailyDispatchView({ initialCases }: { initialCases: Case[] }) {
     const tasks: DailyTask[] = [];
     allCases.forEach(c => {
       (c.tasks || []).forEach(t => {
-        const taskDate = typeof t.date === 'string' ? new Date(t.date) : t.date.toDate();
+        const taskDate = new Date(t.date as string); // Always treat as string and convert
         if (isSameDay(taskDate, currentDate)) {
           tasks.push({
             caseInfo: { id: c.id, title: c.title },

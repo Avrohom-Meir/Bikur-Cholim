@@ -5,6 +5,8 @@ import type { Case } from '@/lib/types';
 import * as React from 'react';
 import { DailyDispatchView } from './components/daily-dispatch-view';
 
+export const dynamic = 'force-dynamic';
+
 export default async function DailyDispatchPage() {
   const { firestore } = getSdks();
   const casesCollection = collection(firestore, 'cases');
