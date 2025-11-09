@@ -50,10 +50,14 @@ function ActorProfile({ actorId }: { actorId: string }) {
     const firestore = useFirestore();
     
     const volunteerRef = useMemoFirebase(() => doc(firestore, 'volunteers', actorId), [firestore, actorId]);
-    const { data: volunteerData } = useDoc<Volunteer>(volunteerRef);
+    const { data: volunteerData, isLoading: volunteerLoading } = useDoc<Volunteer>(volunteerRef);
 
     const driverRef = useMemoFirebase(() => doc(firestore, 'drivers', actorId), [firestore, actorId]);
-    const { data: driverData } = useDoc<Driver>(driverRef);
+    const { data: driverData, isLoading: driverLoading } = useDoc<Driver>(driverRef);
+
+    if (volunteerLoading || driverLoading) {
+        return <p>Loading...</p>;
+    }
 
     const actor = volunteerData || driverData;
     const actorType = volunteerData ? 'volunteers' : 'drivers';
@@ -70,7 +74,7 @@ function ActorProfile({ actorId }: { actorId: string }) {
         );
     }
     
-    return <p>Loading...</p>;
+    return <p>User not found</p>;
 }
 
 
@@ -441,6 +445,8 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
 }
 
     
+    
+
     
 
     
