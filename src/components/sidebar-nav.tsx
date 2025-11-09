@@ -8,6 +8,7 @@ import {
   LayoutGrid,
   MessageSquare,
   Users,
+  CalendarCheck,
 } from 'lucide-react';
 
 import {
@@ -26,6 +27,11 @@ const links = [
     href: '/',
     label: 'Dashboard',
     icon: LayoutGrid,
+  },
+  {
+    href: '/daily-dispatch',
+    label: 'Daily Dispatch',
+    icon: CalendarCheck,
   },
   {
     href: '/cases',
