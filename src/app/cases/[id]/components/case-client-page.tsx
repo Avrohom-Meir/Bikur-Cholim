@@ -286,7 +286,7 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
 
           <Card>
             <CardHeader>
-                <CardTitle className='flex items-center gap-2'><Info /> Case Status & Help</CardTitle>
+                <CardTitle className='flex items-center gap-2'><Info /> Case Details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
                 <div className="flex justify-between">
@@ -319,61 +319,49 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
                         ))}
                     </div>
                 </div>
-            </CardContent>
-          </Card>
-
-          {(caseData.specialRequirements.length > 0 || caseData.mobilityNeeds.length > 0) && (
-            <Card>
-                <CardHeader>
-                    <CardTitle className='flex items-center gap-2'><Accessibility /> Client Needs</CardTitle>
-                </CardHeader>
-                <CardContent className='space-y-4'>
-                    {caseData.specialRequirements.length > 0 && (
+                {caseData.specialRequirements.length > 0 && (
+                    <>
+                        <Separator />
                         <div>
-                            <span className="font-medium">Special Requirements:</span>
-                            <div className="mt-2 flex flex-wrap gap-2">
+                            <span className="font-medium flex items-center gap-2 mb-2"><Accessibility /> Special Requirements:</span>
+                            <div className="flex flex-wrap gap-2">
                                 {caseData.specialRequirements.map((req) => (
                                     <Badge variant='outline' key={req}>{req}</Badge>
                                 ))}
                             </div>
                         </div>
-                    )}
-                    {caseData.mobilityNeeds.length > 0 && (
+                    </>
+                )}
+                {caseData.mobilityNeeds.length > 0 && (
+                    <>
+                        <Separator />
                         <div>
-                            <span className="font-medium">Mobility Needs:</span>
-                            <div className="mt-2 flex flex-wrap gap-2">
+                            <span className="font-medium flex items-center gap-2 mb-2"><Accessibility /> Mobility Needs:</span>
+                            <div className="flex flex-wrap gap-2">
                                 {caseData.mobilityNeeds.map((need) => (
                                     <Badge variant='outline' key={need}>{need}</Badge>
                                 ))}
                             </div>
                         </div>
-                    )}
-                </CardContent>
-            </Card>
-          )}
-
-          {caseData.requiredVehicle.length > 0 && (
-            <Card>
-                <CardHeader>
-                    <CardTitle className='flex items-center gap-2'><CarFront /> Logistics</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div>
-                        <span className="font-medium">Required Vehicle:</span>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                            {caseData.requiredVehicle.map((vehicle) => (
-                                <Badge variant='outline' key={vehicle}>{vehicle}</Badge>
-                            ))}
+                    </>
+                )}
+                 {caseData.requiredVehicle.length > 0 && (
+                    <>
+                        <Separator />
+                        <div>
+                            <span className="font-medium flex items-center gap-2 mb-2"><CarFront /> Required Vehicle:</span>
+                            <div className="flex flex-wrap gap-2">
+                                {caseData.requiredVehicle.map((vehicle) => (
+                                    <Badge variant='outline' key={vehicle}>{vehicle}</Badge>
+                                ))}
+                            </div>
                         </div>
-                    </div>
-                </CardContent>
-            </Card>
-          )}
-
+                    </>
+                )}
+            </CardContent>
+          </Card>
         </div>
       </main>
     </div>
   );
 }
-
-    
