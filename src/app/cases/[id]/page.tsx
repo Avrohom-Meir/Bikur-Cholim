@@ -12,7 +12,6 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { HelpTypeIcon } from '@/components/icons';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { SmartAssign } from './components/smart-assign';
 import PageHeader from '@/components/page-header';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -26,6 +25,7 @@ import {
 } from 'lucide-react';
 import { Activity, Case } from '@/lib/types';
 import { WeeklyPlan } from './components/weekly-plan';
+import * as React from 'react';
 
 function ActivityItem({ activity }: { activity: Activity }) {
   const volunteer = volunteers.find((v) => v.id === activity.actorId);
@@ -164,7 +164,7 @@ export default function CaseDetailPage({ params }: { params: { id: string } }) {
                 <CardTitle>Locations & Contacts</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-                {caseData.locations?.map(loc => <LocationCard key={loc.address} location={loc} />)}
+                {caseData.locations?.map((loc, index) => <LocationCard key={index} location={loc} />)}
                  {caseData.nextOfKin && (
                     <div className='pt-4'>
                         <p className='font-medium'>Next of Kin</p>
@@ -226,7 +226,6 @@ export default function CaseDetailPage({ params }: { params: { id: string } }) {
 
         </div>
         <div className="space-y-6">
-          {caseData.status === 'Open' && <SmartAssign caseData={caseData} />}
           {assignedVolunteer && (
             <Card>
               <CardHeader>
