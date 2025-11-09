@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -22,6 +23,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
+import { Timestamp } from 'firebase/firestore';
+import { format } from 'date-fns';
 
 const statusColors: Record<Case['status'], string> = {
   Open: 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-800',
@@ -45,6 +48,12 @@ export function CasesTable({ data }: { data: Case[] }) {
       item.id.toLowerCase().includes(searchFilter.toLowerCase());
     return statusMatch && searchMatch;
   });
+
+  const formatDate = (date: string | Timestamp | Date) => {
+    if (!date) return 'N/A';
+    const dateObj = date instanceof Timestamp ? date.toDate() : new Date(date);
+    return format(dateObj, 'PPP');
+  }
 
   return (
     <div className="space-y-4">
@@ -89,7 +98,7 @@ export function CasesTable({ data }: { data: Case[] }) {
                       {item.status}
                     </Badge>
                   </TableCell>
-                  <TableCell>{item.date}</TableCell>
+                  <TableCell>{formatDate(item.date)}</TableCell>
                   <TableCell>
                     <Button variant="ghost" size="icon" asChild>
                       <Link href={`/cases/${item.id}`}>
