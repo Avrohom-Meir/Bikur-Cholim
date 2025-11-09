@@ -42,11 +42,15 @@ import { useToast } from '@/hooks/use-toast';
 import { AddExpenseForm } from './add-expense-form';
 import { format } from 'date-fns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc, Timestamp } from 'firebase/firestore';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 function CaseActivityTable({ caseId }: { caseId: string }) {
+    // This component still uses mock data. This can be migrated in a future step.
     const caseActivities = activities
         .filter(act => act.caseId === caseId)
-        .sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        .sort((a,b) => new Date(b.date as string).getTime() - new Date(a.date as string).getTime());
 
     const getActor = (activity: Activity) => {
         if (!activity.actorId) return null;
@@ -60,6 +64,13 @@ function CaseActivityTable({ caseId }: { caseId: string }) {
             case 'status_change': return <Pencil className="h-5 w-5 text-gray-500" />;
             default: return null;
         }
+    }
+
+    const formatDate = (date: string | Timestamp) => {
+      if (date instanceof Timestamp) {
+        return format(date.toDate(), 'PPP');
+      }
+      return format(new Date(date), 'PPP');
     }
 
     return (
@@ -80,7 +91,7 @@ function CaseActivityTable({ caseId }: { caseId: string }) {
                             const actor = getActor(act);
                             return (
                                 <TableRow key={act.id}>
-                                    <TableCell>{format(new Date(act.date), 'PPP')}</TableCell>
+                                    <TableCell>{formatDate(act.date)}</TableCell>
                                     <TableCell>
                                         {actor ? (
                                              <Link
@@ -123,7 +134,7 @@ function CaseExpenses({ caseData, onUpdateExpenses }: { caseData: Case, onUpdate
     const { toast } = useToast();
 
     const handleExpenseAdd = (newExpenseData: Omit<CaseExpense, 'id'>) => {
-        const newExpense = { ...newExpenseData, id: `exp-${Date.now()}`, date: format(newExpenseData.date, 'yyyy-MM-dd') };
+        const newExpense = { ...newExpenseData, id: `exp-${Date.now()}`, date: Timestamp.fromDate(newExpenseData.date as Date) };
         const updatedExpenses = [...(caseData.expenses || []), newExpense];
         onUpdateExpenses(updatedExpenses);
         toast({
@@ -131,6 +142,13 @@ function CaseExpenses({ caseData, onUpdateExpenses }: { caseData: Case, onUpdate
             description: `Expense of $${newExpenseData.amount} for "${newExpenseData.description}" has been added.`,
         });
     };
+    
+    const formatDate = (date: string | Timestamp) => {
+        if (date instanceof Timestamp) {
+            return format(date.toDate(), 'PPP');
+        }
+        return format(new Date(date), 'PPP');
+    }
 
     const totalExpenses = (caseData.expenses || []).reduce((sum, exp) => sum + exp.amount, 0);
 
@@ -159,7 +177,7 @@ function CaseExpenses({ caseData, onUpdateExpenses }: { caseData: Case, onUpdate
                                 <div key={exp.id} className="flex justify-between items-center text-sm">
                                     <div>
                                         <p>{exp.description}</p>
-                                        <p className="text-xs text-muted-foreground">{format(new Date(exp.date), 'PPP')}</p>
+                                        <p className="text-xs text-muted-foreground">{formatDate(exp.date)}</p>
                                     </div>
                                     <p className="font-medium">${exp.amount.toFixed(2)}</p>
                                 </div>
@@ -189,35 +207,50 @@ function EnhancedWeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpd
 }
 
 export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
-  const [caseData, setCaseData] = React.useState(initialCaseData);
   const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
   const { toast } = useToast();
+  const firestore = useFirestore();
 
+  const caseDocRef = useMemoFirebase(() => doc(firestore, 'cases', initialCaseData.id), [firestore, initialCaseData.id]);
+  const { data: caseData, isLoading } = useDoc<Case>(caseDocRef);
+  
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
 
   if (!caseData) {
     notFound();
   }
-
-  const handleUpdateLocations = (newLocations: CaseLocation[]) => {
-    setCaseData(prev => prev ? {...prev, locations: newLocations} : prev);
-  }
-
-  const handleUpdateTasks = (newTasks: CaseTask[]) => {
-    setCaseData(prev => prev ? {...prev, tasks: newTasks} : prev);
-  }
-
-  const handleUpdateExpenses = (newExpenses: CaseExpense[]) => {
-    setCaseData(prev => prev ? {...prev, expenses: newExpenses} : prev);
-  }
   
-  const handleUpdateCase = (updatedData: Partial<Case>) => {
-    setCaseData(prev => prev ? { ...prev, ...updatedData } : prev);
+  const formatDate = (date: string | Timestamp | Date) => {
+    if (date instanceof Timestamp) {
+        return format(date.toDate(), 'PPP');
+    }
+    return format(new Date(date), 'PPP');
+  }
+
+  const handleUpdate = (updatedData: Partial<Omit<Case, 'id'>>) => {
+    const docRef = doc(firestore, 'cases', caseData.id);
+    updateDocumentNonBlocking(docRef, updatedData);
     toast({
         title: "Case Updated",
         description: "The case details have been successfully updated."
     });
   }
 
+  const handleUpdateLocations = (newLocations: CaseLocation[]) => {
+    handleUpdate({ locations: newLocations });
+  }
+
+  const handleUpdateTasks = (newTasks: CaseTask[]) => {
+    handleUpdate({ tasks: newTasks });
+  }
+
+  const handleUpdateExpenses = (newExpenses: CaseExpense[]) => {
+    handleUpdate({ expenses: newExpenses });
+  }
+
+  // This still uses mock data and can be migrated later
   const assignedVolunteer = caseData.assignedVolunteerId
     ? volunteers.find((v) => v.id === caseData.assignedVolunteerId)
     : null;
@@ -240,7 +273,7 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
                     <DialogTitle>Edit Case Details</DialogTitle>
                     <DialogDescription>Update the information for case {caseData.id}.</DialogDescription>
                 </DialogHeader>
-                <CaseEditForm caseData={caseData} onFormSubmit={handleUpdateCase} setOpen={setIsEditModalOpen} />
+                <CaseEditForm caseData={caseData} onFormSubmit={handleUpdate} setOpen={setIsEditModalOpen} />
             </DialogContent>
         </Dialog>
       </PageHeader>
@@ -249,7 +282,7 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
           <Card>
             <CardHeader>
                 <CardTitle>{caseData.title}</CardTitle>
-                <CardDescription>Created on {format(new Date(caseData.date), 'PPP')}</CardDescription>
+                <CardDescription>Created on {formatDate(caseData.date)}</CardDescription>
             </CardHeader>
             <CardContent>
                 <p className="text-muted-foreground pb-6">{caseData.description}</p>

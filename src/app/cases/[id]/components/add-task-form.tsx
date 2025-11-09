@@ -16,13 +16,6 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { daysOfWeek, taskTypes, type CaseTask } from '@/lib/types';
 import { drivers, volunteers } from '@/lib/data';
 import { Separator } from '@/components/ui/separator';
@@ -34,6 +27,7 @@ import { CalendarIcon } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { Timestamp } from 'firebase/firestore';
 
 const assignmentSchema = z.object({
   type: z.string().min(1, 'Stage title is required.'),
@@ -66,7 +60,15 @@ const allPersonnel = [
 
 export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode = false }: AddTaskFormProps) {
   const defaultValues = React.useMemo(() => {
-    const initialDate = initialData?.date ? new Date(initialData.date) : new Date();
+    let initialDate = new Date();
+    if (initialData?.date) {
+        if (initialData.date instanceof Timestamp) {
+            initialDate = initialData.date.toDate();
+        } else if (typeof initialData.date === 'string') {
+            initialDate = new Date(initialData.date);
+        }
+    }
+    
     return {
         title: initialData?.title || '',
         date: initialDate,

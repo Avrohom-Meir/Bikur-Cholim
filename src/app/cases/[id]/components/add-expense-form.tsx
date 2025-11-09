@@ -54,7 +54,7 @@ export function AddExpenseForm({ onExpenseAdd, setOpen }: AddExpenseFormProps) {
           name="date"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel>Date</FormLabel>
+              <FormLabel>Date of expense</FormLabel>
               <Popover>
                 <PopoverTrigger asChild>
                   <FormControl>

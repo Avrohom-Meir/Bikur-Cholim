@@ -53,6 +53,7 @@ import { addDays, format, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay }
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
+import { Timestamp } from 'firebase/firestore';
 
 function AssignmentRow({ assignment }: { assignment: TaskAssignment }) {
     const assignedPersonnel = assignment.assignedTo
@@ -103,6 +104,11 @@ function TaskDetails({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onT
         'Partially Arranged': <Badge className='bg-yellow-100 text-yellow-800'>Partially Arranged</Badge>,
         'Open': <Badge className='bg-orange-100 text-orange-800'>Open</Badge>,
     }[task.status];
+
+    const formatDate = (date: string | Timestamp | Date) => {
+        const dateObj = date instanceof Timestamp ? date.toDate() : new Date(date);
+        return format(dateObj, 'EEEE, MMMM d, yyyy');
+    }
     
     const handleEditSubmit = (values: any) => {
         onTaskUpdate(task.id, values);
@@ -117,7 +123,7 @@ function TaskDetails({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onT
                     {statusIcon}
                 </DialogTitle>
                 <DialogDescription>
-                    Scheduled for {format(new Date(task.date), 'EEEE, MMMM d, yyyy')}
+                    Scheduled for {formatDate(task.date)}
                 </DialogDescription>
             </DialogHeader>
             <div className='max-h-[60vh] overflow-y-auto pr-4'>
@@ -238,7 +244,7 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
         id: `task-${Date.now()}`,
         caseId: caseData.id,
         title: values.title,
-        date: format(values.date, 'yyyy-MM-dd'),
+        date: Timestamp.fromDate(values.date),
         status: getTaskStatus(values.assignments),
         assignments: values.assignments,
     };
@@ -268,7 +274,7 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
             return {
                 ...task,
                 ...values,
-                date: format(values.date, 'yyyy-MM-dd'),
+                date: Timestamp.fromDate(values.date),
                 status: getTaskStatus(values.assignments),
             };
         }
@@ -282,6 +288,11 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
   };
 
   const tasks = caseData.tasks || [];
+
+  const formatDateForDay = (date: string | Timestamp | Date) => {
+      const dateObj = date instanceof Timestamp ? date.toDate() : new Date(date);
+      return isSameDay(dateObj, day)
+  }
   
   const changeWeek = (direction: 'next' | 'prev') => {
     const amount = direction === 'next' ? 7 : -7;
@@ -352,7 +363,10 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
         ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
                 {daysInWeek.map((day) => {
-                    const dayTasks = tasks.filter(task => isSameDay(new Date(task.date), day));
+                    const dayTasks = tasks.filter(task => {
+                        const taskDate = task.date instanceof Timestamp ? task.date.toDate() : new Date(task.date);
+                        return isSameDay(taskDate, day);
+                    });
                     return (
                         <div key={day.toString()} className="rounded-lg bg-secondary/50 p-4">
                             <h3 className="mb-1 font-semibold text-center">{format(day, 'E')}</h3>

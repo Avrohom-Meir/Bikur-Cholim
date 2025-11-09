@@ -22,6 +22,9 @@ import { helpTypes, mobilityNeedTypes, requiredVehicleTypes, specialRequirementT
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { Separator } from '@/components/ui/separator';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useFirestore } from '@/firebase';
+import { collection, Timestamp } from 'firebase/firestore';
 
 const formSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters long.'),
@@ -42,6 +45,7 @@ const formSchema = z.object({
 export function CaseForm() {
   const { toast } = useToast();
   const router = useRouter();
+  const firestore = useFirestore();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -56,15 +60,28 @@ export function CaseForm() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    // In a real app, you'd send this data to your server.
-    console.log(values);
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    const caseData = {
+        ...values,
+        status: 'Open',
+        date: Timestamp.now(),
+        tasks: [],
+        expenses: [],
+        locations: [],
+    };
+    
+    const newCaseRef = await addDocumentNonBlocking(collection(firestore, 'cases'), caseData);
+
     toast({
       title: 'Case Created Successfully!',
       description: 'The new case has been added to the system.',
     });
-    // Redirect to cases page after successful submission
-    router.push('/cases');
+
+    if (newCaseRef) {
+        router.push(`/cases/${newCaseRef.id}`);
+    } else {
+        router.push('/cases');
+    }
   }
 
   return (
