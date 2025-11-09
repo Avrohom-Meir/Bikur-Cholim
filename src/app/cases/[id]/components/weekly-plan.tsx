@@ -106,17 +106,29 @@ export function WeeklyPlan({ caseData: initialCaseData }: { caseData: Case }) {
   const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
   const { toast } = useToast();
 
-  const handleTaskAdd = (newTaskData: { title: string; day: string }) => {
+  const handleTaskAdd = (newTaskData: { title: string; day: string; assignments: TaskAssignment[] }) => {
     // In a real app, this would be a mutation to a database.
     // For now, we'll just update local state.
-    // This is simplified for now.
+    
+    // Logic to determine status based on assignments
+    const totalAssignments = newTaskData.assignments.length;
+    const filledAssignments = newTaskData.assignments.filter(a => a.assignedTo.length > 0).length;
+    let status: CaseTask['status'] = 'Open';
+    if(totalAssignments > 0) {
+        if(filledAssignments === totalAssignments) {
+            status = 'Arranged';
+        } else if (filledAssignments > 0) {
+            status = 'Partially Arranged';
+        }
+    }
+
     const newTask: CaseTask = {
         id: `task-${Date.now()}`,
         caseId: caseData.id,
         title: newTaskData.title,
         day: newTaskData.day as any,
-        status: 'Open',
-        assignments: [], // Ensure assignments is always initialized
+        status: status,
+        assignments: newTaskData.assignments,
     };
 
     const updatedTasks = [...(caseData.tasks || []), newTask];
@@ -152,7 +164,7 @@ export function WeeklyPlan({ caseData: initialCaseData }: { caseData: Case }) {
                         <DialogTrigger asChild>
                             <Button size="sm" variant="outline"><PlusCircle className="mr-2 h-4 w-4" /> Add Task</Button>
                         </DialogTrigger>
-                        <DialogContent>
+                        <DialogContent className="max-w-2xl">
                             <DialogHeader>
                                 <DialogTitle>Add New Task to Plan</DialogTitle>
                                 <DialogDescription>Fill out the details for the new task for case: {caseData.title}</DialogDescription>
@@ -185,7 +197,7 @@ export function WeeklyPlan({ caseData: initialCaseData }: { caseData: Case }) {
                 <DialogTrigger asChild>
                     <Button size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Add Task</Button>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent className="max-w-2xl">
                     <DialogHeader>
                         <DialogTitle>Add New Task to Plan</DialogTitle>
                         <DialogDescription>Fill out the details for the new task for case: {caseData.title}</DialogDescription>
