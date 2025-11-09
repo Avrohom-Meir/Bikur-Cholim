@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { daysOfWeek, taskTypes, type TaskType } from '@/lib/types';
+import { daysOfWeek, taskTypes, type CaseTask } from '@/lib/types';
 import { drivers, volunteers } from '@/lib/data';
 import { Separator } from '@/components/ui/separator';
 import { MultiSelect } from '@/components/ui/multi-select';
@@ -45,8 +45,10 @@ const formSchema = z.object({
 
 type AddTaskFormProps = {
   caseId: string;
-  onTaskAdd: (values: z.infer<typeof formSchema>) => void;
+  onSubmit: (values: z.infer<typeof formSchema>) => void;
   setOpen: (open: boolean) => void;
+  initialData?: Partial<CaseTask>;
+  isEditMode?: boolean;
 };
 
 const allPersonnel = [
@@ -54,15 +56,17 @@ const allPersonnel = [
   ...drivers.map(d => ({ value: d.id, label: `${d.name} (Driver)` })),
 ];
 
-export function AddTaskForm({ caseId, onTaskAdd, setOpen }: AddTaskFormProps) {
+export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode = false }: AddTaskFormProps) {
+  const defaultValues = React.useMemo(() => ({
+    title: initialData?.title || '',
+    day: initialData?.day || '',
+    stages: initialData?.assignments?.map(a => a.type) || [],
+    assignments: initialData?.assignments || [],
+  }), [initialData]);
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      title: '',
-      day: '',
-      stages: [],
-      assignments: [],
-    },
+    defaultValues,
   });
 
   const selectedStages = form.watch('stages');
@@ -77,20 +81,24 @@ export function AddTaskForm({ caseId, onTaskAdd, setOpen }: AddTaskFormProps) {
     form.setValue('assignments', newAssignments, { shouldValidate: true });
   }, [selectedStages, form]);
 
+  React.useEffect(() => {
+    form.reset(defaultValues);
+  }, [initialData, defaultValues, form]);
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+
+  function onFormSubmit(values: z.infer<typeof formSchema>) {
     // Filter assignments to only include those for selected stages
     const finalValues = {
         ...values,
         assignments: values.assignments.filter(a => values.stages.includes(a.type))
     };
-    onTaskAdd(finalValues);
+    onSubmit(finalValues);
     setOpen(false);
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(onFormSubmit)} className="space-y-6">
         <FormField
           control={form.control}
           name="title"
@@ -178,8 +186,7 @@ export function AddTaskForm({ caseId, onTaskAdd, setOpen }: AddTaskFormProps) {
         {selectedStages.length > 0 && <Separator />}
 
         <div className="space-y-4 max-h-[30vh] overflow-y-auto pr-2">
-            {selectedStages.map((stage, index) => {
-              // Find the corresponding index in the assignments array
+            {selectedStages.map((stage) => {
               const assignmentIndex = form.getValues('assignments').findIndex(a => a.type === stage);
               if (assignmentIndex === -1) return null;
 
@@ -217,7 +224,7 @@ export function AddTaskForm({ caseId, onTaskAdd, setOpen }: AddTaskFormProps) {
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button type="submit">Add Task</Button>
+          <Button type="submit">{isEditMode ? 'Save Changes' : 'Add Task'}</Button>
         </div>
       </form>
     </Form>

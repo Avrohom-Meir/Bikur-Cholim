@@ -48,6 +48,7 @@ import {
 import { AddTaskForm } from './add-task-form';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
+import { z } from 'zod';
 
 function AssignmentRow({ assignment }: { assignment: TaskAssignment }) {
     const assignedPersonnel = assignment.assignedTo
@@ -90,13 +91,20 @@ function AssignmentRow({ assignment }: { assignment: TaskAssignment }) {
     );
   }
 
-function TaskDetails({ task, onTaskDelete }: { task: CaseTask, onTaskDelete: (taskId: string) => void; }) {
+function TaskDetails({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onTaskDelete: (taskId: string) => void; onTaskUpdate: (taskId: string, values: any) => void; }) {
+    const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
+    
     const statusIcon = {
         'Arranged': <Badge className='bg-green-100 text-green-800' >Arranged</Badge>,
         'Partially Arranged': <Badge className='bg-yellow-100 text-yellow-800'>Partially Arranged</Badge>,
         'Open': <Badge className='bg-orange-100 text-orange-800'>Open</Badge>,
     }[task.status];
     
+    const handleEditSubmit = (values: any) => {
+        onTaskUpdate(task.id, values);
+        setIsEditModalOpen(false);
+    }
+
     return (
         <DialogContent className="max-w-xl">
             <DialogHeader>
@@ -126,7 +134,7 @@ function TaskDetails({ task, onTaskDelete }: { task: CaseTask, onTaskDelete: (ta
                     )}
                 </div>
             </div>
-            <DialogFooter className="pt-4">
+            <DialogFooter className="pt-4 flex-col sm:flex-row gap-2">
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
                         <Button variant="destructive" size="sm"><Trash2 /> Delete Task</Button>
@@ -150,13 +158,30 @@ function TaskDetails({ task, onTaskDelete }: { task: CaseTask, onTaskDelete: (ta
                     </AlertDialogContent>
                 </AlertDialog>
 
-                <Button variant="outline" size="sm" disabled><Pencil /> Edit Task</Button>
+                <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+                    <DialogTrigger asChild>
+                         <Button variant="outline" size="sm"><Pencil /> Edit Task</Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-2xl">
+                        <DialogHeader>
+                            <DialogTitle>Edit Task</DialogTitle>
+                            <DialogDescription>Update the details for this task.</DialogDescription>
+                        </DialogHeader>
+                        <AddTaskForm
+                            caseId={task.caseId}
+                            onSubmit={handleEditSubmit}
+                            setOpen={setIsEditModalOpen}
+                            initialData={task}
+                            isEditMode={true}
+                        />
+                    </DialogContent>
+                </Dialog>
           </DialogFooter>
         </DialogContent>
     );
 }
 
-function TaskCard({ task, onTaskDelete }: { task: CaseTask, onTaskDelete: (taskId: string) => void }) {
+function TaskCard({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onTaskDelete: (taskId: string) => void; onTaskUpdate: (taskId: string, values: any) => void; }) {
     const statusIcon = {
         'Arranged': <CheckCircle className="h-5 w-5 text-green-500" />,
         'Partially Arranged': <Circle className="h-5 w-5 text-yellow-500" />,
@@ -179,7 +204,7 @@ function TaskCard({ task, onTaskDelete }: { task: CaseTask, onTaskDelete: (taskI
                     </div>
                 </div>
             </DialogTrigger>
-            <TaskDetails task={task} onTaskDelete={onTaskDelete} />
+            <TaskDetails task={task} onTaskDelete={onTaskDelete} onTaskUpdate={onTaskUpdate} />
       </Dialog>
     );
   }
@@ -188,25 +213,25 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
   const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
   const { toast } = useToast();
 
-  const handleTaskAdd = (newTaskData: { title: string; day: string; assignments: TaskAssignment[] }) => {
-    const totalAssignments = newTaskData.assignments.length;
-    const filledAssignments = newTaskData.assignments.filter(a => a.assignedTo.length > 0).length;
-    let status: CaseTask['status'] = 'Open';
-    if(totalAssignments > 0) {
-        if(filledAssignments === totalAssignments) {
-            status = 'Arranged';
-        } else if (filledAssignments > 0) {
-            status = 'Partially Arranged';
-        }
-    }
+  const getTaskStatus = (assignments: TaskAssignment[]): CaseTask['status'] => {
+    if (!assignments || assignments.length === 0) return 'Open';
 
+    const totalAssignments = assignments.length;
+    const filledAssignments = assignments.filter(a => a.assignedTo.length > 0).length;
+    
+    if (filledAssignments === 0) return 'Open';
+    if (filledAssignments < totalAssignments) return 'Partially Arranged';
+    return 'Arranged';
+  }
+  
+  const handleTaskAdd = (values: any) => {
     const newTask: CaseTask = {
         id: `task-${Date.now()}`,
         caseId: caseData.id,
-        title: newTaskData.title,
-        day: newTaskData.day as any,
-        status: status,
-        assignments: newTaskData.assignments,
+        title: values.title,
+        day: values.day,
+        status: getTaskStatus(values.assignments),
+        assignments: values.assignments,
     };
 
     const updatedTasks = [...(caseData.tasks || []), newTask];
@@ -224,8 +249,27 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
     toast({
         title: 'Task Deleted',
         description: `The task has been removed from the weekly plan.`,
+        variant: 'destructive'
     })
   }
+
+  const handleTaskUpdate = (taskId: string, values: any) => {
+    const updatedTasks = (caseData.tasks || []).map(task => {
+        if (task.id === taskId) {
+            return {
+                ...task,
+                ...values,
+                status: getTaskStatus(values.assignments),
+            };
+        }
+        return task;
+    });
+    onUpdateTasks(updatedTasks);
+    toast({
+        title: 'Task Updated',
+        description: `The task has been successfully updated.`,
+    });
+  };
 
   const tasks = caseData.tasks || [];
 
@@ -238,40 +282,6 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
   const arrangedTasks = tasks.filter(t => t.status === 'Arranged').length;
   const openTasks = tasks.filter(t => t.status === 'Open').length;
   const partialTasks = tasks.filter(t => t.status === 'Partially Arranged').length;
-
-  if (!tasks || tasks.length === 0) {
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center justify-between gap-2">
-                    <div className='flex items-center gap-2'>
-                        <CalendarDays /> Weekly Plan
-                    </div>
-                    <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
-                        <DialogTrigger asChild>
-                            <Button size="sm" variant="outline"><PlusCircle className="mr-2 h-4 w-4" /> Add Task</Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-2xl">
-                            <DialogHeader>
-                                <DialogTitle>Add New Task to Plan</DialogTitle>
-                                <DialogDescription>Fill out the details for the new task for case: {caseData.title}</DialogDescription>
-                            </DialogHeader>
-                            <AddTaskForm caseId={caseData.id} onTaskAdd={handleTaskAdd} setOpen={setIsAddModalOpen} />
-                        </DialogContent>
-                    </Dialog>
-                </CardTitle>
-                <CardDescription>
-                A day-by-day overview of the scheduled tasks for this case.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <div className="flex flex-col items-center justify-center rounded-md border border-dashed p-8 text-center">
-                    <p className="text-muted-foreground">No weekly plan has been created for this case yet.</p>
-                </div>
-            </CardContent>
-      </Card>
-    );
-  }
 
   return (
     <Card>
@@ -289,37 +299,49 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
                         <DialogTitle>Add New Task to Plan</DialogTitle>
                         <DialogDescription>Fill out the details for the new task for case: {caseData.title}</DialogDescription>
                     </DialogHeader>
-                    <AddTaskForm caseId={caseData.id} onTaskAdd={handleTaskAdd} setOpen={setIsAddModalOpen} />
+                    <AddTaskForm
+                        caseId={caseData.id}
+                        onSubmit={handleTaskAdd}
+                        setOpen={setIsAddModalOpen}
+                    />
                 </DialogContent>
             </Dialog>
         </CardTitle>
         <CardDescription>
           A day-by-day overview of the scheduled tasks for this case.
         </CardDescription>
-        <div className="flex flex-wrap gap-2 pt-2 text-sm">
-            <Badge variant='outline'>{totalTasks} Total Tasks</Badge>
-            <Badge className='bg-green-100 text-green-800'>{arrangedTasks} Arranged</Badge>
-            <Badge className='bg-yellow-100 text-yellow-800'>{partialTasks} Partially Arranged</Badge>
-            <Badge className='bg-orange-100 text-orange-800'>{openTasks} Open</Badge>
-        </div>
+        {tasks.length > 0 && (
+             <div className="flex flex-wrap gap-2 pt-2 text-sm">
+                <Badge variant='outline'>{totalTasks} Total Tasks</Badge>
+                <Badge className='bg-green-100 text-green-800'>{arrangedTasks} Arranged</Badge>
+                <Badge className='bg-yellow-100 text-yellow-800'>{partialTasks} Partially Arranged</Badge>
+                <Badge className='bg-orange-100 text-orange-800'>{openTasks} Open</Badge>
+            </div>
+        )}
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {tasksByDay.map(({ day, tasks }) => (
-            <div key={day} className="rounded-lg bg-secondary/50 p-4">
-              <h3 className="mb-3 font-semibold">{day}</h3>
-              {tasks.length > 0 ? (
-                <div className="space-y-3">
-                  {tasks.map(task => (
-                    <TaskCard key={task.id} task={task} onTaskDelete={handleTaskDelete} />
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">No tasks scheduled.</p>
-              )}
+        {tasks.length === 0 ? (
+             <div className="flex flex-col items-center justify-center rounded-md border border-dashed p-8 text-center">
+                <p className="text-muted-foreground">No weekly plan has been created for this case yet.</p>
             </div>
-          ))}
-        </div>
+        ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {tasksByDay.map(({ day, tasks }) => (
+                    <div key={day} className="rounded-lg bg-secondary/50 p-4">
+                    <h3 className="mb-3 font-semibold">{day}</h3>
+                    {tasks.length > 0 ? (
+                        <div className="space-y-3">
+                        {tasks.map(task => (
+                            <TaskCard key={task.id} task={task} onTaskDelete={handleTaskDelete} onTaskUpdate={handleTaskUpdate} />
+                        ))}
+                        </div>
+                    ) : (
+                        <p className="text-xs text-muted-foreground">No tasks scheduled.</p>
+                    )}
+                    </div>
+                ))}
+            </div>
+        )}
       </CardContent>
     </Card>
   );
