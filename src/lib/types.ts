@@ -35,6 +35,15 @@ export type DayOfWeek = (typeof daysOfWeek)[number];
 export const locationTypes = ['Residence', 'Hospital', 'Clinic', 'Synagogue', 'School', 'Other'] as const;
 export type LocationType = (typeof locationTypes)[number];
 
+export const specialRequirementTypes = ['Dietary Restrictions', 'Allergies', 'Language Barrier', 'Pet Care', 'Cognitive Impairment'] as const;
+export type SpecialRequirementType = typeof specialRequirementTypes[number];
+
+export const mobilityNeedTypes = ['Wheelchair User', 'Uses Walker', 'Bed-ridden', 'Vision Impaired', 'Hearing Impaired'] as const;
+export type MobilityNeedType = typeof mobilityNeedTypes[number];
+
+export const requiredVehicleTypes = ['Wheelchair Accessible Van', 'Car with Child Seat', 'Standard Car'] as const;
+export type RequiredVehicleType = typeof requiredVehicleTypes[number];
+
 export type TaskAssignment = {
     type: string;
     assignedTo: string[]; // volunteerId or driverId
@@ -86,6 +95,13 @@ export type NextOfKin = {
     phone: string;
 }
 
+export type CaseExpense = {
+    id: string;
+    date: string; // YYYY-MM-DD
+    amount: number;
+    description: string;
+}
+
 export type Case = {
   id: string;
   title: string;
@@ -98,9 +114,10 @@ export type Case = {
   nextOfKin?: NextOfKin;
   location: string; // Keeping this for backwards compatibility with smart-assign for now
   tasks?: CaseTask[];
-  specialRequirements?: string;
-  mobilityNeeds?: string;
-  requiredVehicle?: string;
+  specialRequirements: SpecialRequirementType[];
+  mobilityNeeds: MobilityNeedType[];
+  requiredVehicle: RequiredVehicleType[];
+  expenses?: CaseExpense[];
 };
 
 export type SmsResponse = {

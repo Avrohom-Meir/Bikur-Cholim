@@ -18,13 +18,15 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { Case } from '@/lib/types';
 import { Separator } from '@/components/ui/separator';
+import { Checkbox } from '@/components/ui/checkbox';
+import { mobilityNeedTypes, requiredVehicleTypes, specialRequirementTypes } from '@/lib/types';
 
 const formSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters long.'),
   description: z.string().min(20, 'Description must be at least 20 characters long.'),
-  specialRequirements: z.string().optional(),
-  mobilityNeeds: z.string().optional(),
-  requiredVehicle: z.string().optional(),
+  specialRequirements: z.array(z.string()),
+  mobilityNeeds: z.array(z.string()),
+  requiredVehicle: z.array(z.string()),
 });
 
 type CaseEditFormProps = {
@@ -39,9 +41,9 @@ export function CaseEditForm({ caseData, onFormSubmit, setOpen }: CaseEditFormPr
     defaultValues: {
       title: caseData.title,
       description: caseData.description,
-      specialRequirements: caseData.specialRequirements || '',
-      mobilityNeeds: caseData.mobilityNeeds || '',
-      requiredVehicle: caseData.requiredVehicle || '',
+      specialRequirements: caseData.specialRequirements || [],
+      mobilityNeeds: caseData.mobilityNeeds || [],
+      requiredVehicle: caseData.requiredVehicle || [],
     },
   });
 
@@ -90,16 +92,36 @@ export function CaseEditForm({ caseData, onFormSubmit, setOpen }: CaseEditFormPr
             <FormField
               control={form.control}
               name="specialRequirements"
-              render={({ field }) => (
+              render={() => (
                 <FormItem>
-                  <FormLabel>Special Requirements</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="e.g., dietary restrictions, allergies, language needs, etc."
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormDescription>List any special needs or requirements for this case.</FormDescription>
+                  <div className="mb-4">
+                    <FormLabel className="text-base">Special Requirements</FormLabel>
+                    <FormDescription>Select all that apply.</FormDescription>
+                  </div>
+                  <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
+                    {specialRequirementTypes.map((item) => (
+                      <FormField
+                        key={item}
+                        control={form.control}
+                        name="specialRequirements"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value?.includes(item)}
+                                onCheckedChange={(checked) => {
+                                  return checked
+                                    ? field.onChange([...field.value, item])
+                                    : field.onChange(field.value?.filter((value) => value !== item));
+                                }}
+                              />
+                            </FormControl>
+                            <FormLabel className="font-normal">{item}</FormLabel>
+                          </FormItem>
+                        )}
+                      />
+                    ))}
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
@@ -107,13 +129,36 @@ export function CaseEditForm({ caseData, onFormSubmit, setOpen }: CaseEditFormPr
             <FormField
               control={form.control}
               name="mobilityNeeds"
-              render={({ field }) => (
+              render={() => (
                 <FormItem>
-                  <FormLabel>Mobility Needs</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., Wheelchair user, uses a walker, etc." {...field} />
-                  </FormControl>
-                  <FormDescription>Describe the mobility status and any equipment used.</FormDescription>
+                  <div className="mb-4">
+                    <FormLabel className="text-base">Mobility Needs</FormLabel>
+                    <FormDescription>Select all that apply.</FormDescription>
+                  </div>
+                  <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
+                    {mobilityNeedTypes.map((item) => (
+                      <FormField
+                        key={item}
+                        control={form.control}
+                        name="mobilityNeeds"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value?.includes(item)}
+                                onCheckedChange={(checked) => {
+                                  return checked
+                                    ? field.onChange([...field.value, item])
+                                    : field.onChange(field.value?.filter((value) => value !== item));
+                                }}
+                              />
+                            </FormControl>
+                            <FormLabel className="font-normal">{item}</FormLabel>
+                          </FormItem>
+                        )}
+                      />
+                    ))}
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
@@ -121,13 +166,36 @@ export function CaseEditForm({ caseData, onFormSubmit, setOpen }: CaseEditFormPr
             <FormField
               control={form.control}
               name="requiredVehicle"
-              render={({ field }) => (
+              render={() => (
                 <FormItem>
-                  <FormLabel>Required Vehicle</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., Wheelchair-accessible van" {...field} />
-                  </FormControl>
-                  <FormDescription>Specify if a particular type of vehicle is needed for transport.</FormDescription>
+                  <div className="mb-4">
+                    <FormLabel className="text-base">Required Vehicle</FormLabel>
+                    <FormDescription>Select all that apply.</FormDescription>
+                  </div>
+                  <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
+                    {requiredVehicleTypes.map((item) => (
+                      <FormField
+                        key={item}
+                        control={form.control}
+                        name="requiredVehicle"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value?.includes(item)}
+                                onCheckedChange={(checked) => {
+                                  return checked
+                                    ? field.onChange([...field.value, item])
+                                    : field.onChange(field.value?.filter((value) => value !== item));
+                                }}
+                              />
+                            </FormControl>
+                            <FormLabel className="font-normal">{item}</FormLabel>
+                          </FormItem>
+                        )}
+                      />
+                    ))}
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}

@@ -196,8 +196,13 @@ export const cases: Case[] = [
     nextOfKin: { name: 'John Smith', relation: 'Son', phone: '555-0301' },
     tasks: caseTasks.filter(t => t.caseId === 'case-001'),
     location: 'East Side',
-    specialRequirements: 'Recipient is allergic to nuts. All food must be nut-free.',
-    mobilityNeeds: 'Uses a walker but is mostly bed-ridden post-surgery.',
+    specialRequirements: ['Dietary Restrictions', 'Allergies'],
+    mobilityNeeds: ['Uses Walker', 'Bed-ridden'],
+    requiredVehicle: [],
+    expenses: [
+        { id: 'exp-001', date: '2024-08-16', amount: 25.50, description: 'Groceries for meal prep' },
+        { id: 'exp-002', date: '2024-08-16', amount: 10.00, description: 'Toll fees for delivery' },
+    ]
   },
   {
     id: 'case-002',
@@ -211,6 +216,9 @@ export const cases: Case[] = [
     nextOfKin: { name: 'Mary Davis', relation: 'Grandmother', phone: '555-0302' },
     tasks: caseTasks.filter(t => t.caseId === 'case-002'),
     location: 'Downtown',
+    specialRequirements: ['Pet Care'],
+    mobilityNeeds: [],
+    requiredVehicle: ['Car with Child Seat'],
   },
   {
     id: 'case-003',
@@ -223,8 +231,9 @@ export const cases: Case[] = [
     nextOfKin: { name: 'Sue Lee', relation: 'Daughter', phone: '555-0303' },
     tasks: caseTasks.filter(t => t.caseId === 'case-003'),
     location: 'Downtown',
-    mobilityNeeds: 'Wheelchair bound.',
-    requiredVehicle: 'Wheelchair-accessible van required for any transport.',
+    specialRequirements: [],
+    mobilityNeeds: ['Wheelchair User'],
+    requiredVehicle: ['Wheelchair Accessible Van'],
   },
   {
     id: 'case-004',
@@ -238,6 +247,9 @@ export const cases: Case[] = [
     nextOfKin: { name: 'N/A', relation: '', phone: '' },
     tasks: [],
     location: 'North Suburbs',
+    specialRequirements: [],
+    mobilityNeeds: [],
+    requiredVehicle: [],
   },
 ];
 

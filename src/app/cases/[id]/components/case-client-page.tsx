@@ -25,14 +25,17 @@ import {
   Info,
   Accessibility,
   CarFront,
+  PlusCircle,
+  CreditCard,
 } from 'lucide-react';
-import { Activity, Case, CaseLocation, CaseTask } from '@/lib/types';
+import { Activity, Case, CaseExpense, CaseLocation, CaseTask } from '@/lib/types';
 import { WeeklyPlan } from './weekly-plan';
 import * as React from 'react';
 import { CaseLocations } from './case-locations';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { CaseEditForm } from './case-edit-form';
 import { useToast } from '@/hooks/use-toast';
+import { AddExpenseForm } from './add-expense-form';
 
 function ActivityItem({ activity }: { activity: Activity }) {
   const actor = volunteers.find((v) => v.id === activity.actorId) || drivers.find((d) => d.id === activity.actorId);
@@ -84,6 +87,69 @@ function ActivityItem({ activity }: { activity: Activity }) {
   );
 }
 
+function CaseExpenses({ caseData, onUpdateExpenses }: { caseData: Case, onUpdateExpenses: (expenses: CaseExpense[]) => void}) {
+    const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
+    const { toast } = useToast();
+
+    const handleExpenseAdd = (newExpenseData: Omit<CaseExpense, 'id'>) => {
+        const newExpense = { ...newExpenseData, id: `exp-${Date.now()}` } as CaseExpense;
+        const updatedExpenses = [...(caseData.expenses || []), newExpense];
+        onUpdateExpenses(updatedExpenses);
+        toast({
+            title: 'Expense Added',
+            description: `Expense of $${newExpenseData.amount} for "${newExpenseData.description}" has been added.`,
+        });
+    };
+
+    const totalExpenses = (caseData.expenses || []).reduce((sum, exp) => sum + exp.amount, 0);
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center justify-between gap-2">
+                    <div className='flex items-center gap-2'><CreditCard /> Expenses</div>
+                    <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
+                        <DialogTrigger asChild>
+                            <Button size="sm" variant="outline"><PlusCircle className="mr-2 h-4 w-4" /> Add Expense</Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Add New Expense</DialogTitle>
+                                <DialogDescription>Fill out the details for the new expense for this case.</DialogDescription>
+                            </DialogHeader>
+                            <AddExpenseForm onExpenseAdd={handleExpenseAdd} setOpen={setIsAddModalOpen} />
+                        </DialogContent>
+                    </Dialog>
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                {(caseData.expenses || []).length > 0 ? (
+                    <>
+                        <div className="space-y-2">
+                            {caseData.expenses?.map((exp) => (
+                                <div key={exp.id} className="flex justify-between items-center text-sm">
+                                    <div>
+                                        <p>{exp.description}</p>
+                                        <p className="text-xs text-muted-foreground">{exp.date}</p>
+                                    </div>
+                                    <p className="font-medium">${exp.amount.toFixed(2)}</p>
+                                </div>
+                            ))}
+                        </div>
+                        <Separator />
+                        <div className="flex justify-between font-semibold text-base">
+                            <p>Total Expenses</p>
+                            <p>${totalExpenses.toFixed(2)}</p>
+                        </div>
+                    </>
+                ) : (
+                    <p className="text-sm text-muted-foreground text-center">No expenses recorded yet.</p>
+                )}
+            </CardContent>
+        </Card>
+    )
+}
+
 export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
   const [caseData, setCaseData] = React.useState(initialCaseData);
   const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
@@ -100,6 +166,10 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
 
   const handleUpdateTasks = (newTasks: CaseTask[]) => {
     setCaseData(prev => prev ? {...prev, tasks: newTasks} : prev);
+  }
+
+  const handleUpdateExpenses = (newExpenses: CaseExpense[]) => {
+    setCaseData(prev => prev ? {...prev, expenses: newExpenses} : prev);
   }
   
   const handleUpdateCase = (updatedData: Partial<Case>) => {
@@ -152,6 +222,8 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
 
           <WeeklyPlan caseData={caseData} onUpdateTasks={handleUpdateTasks} />
           
+          <CaseExpenses caseData={caseData} onUpdateExpenses={handleUpdateExpenses} />
+
           <Card>
             <CardHeader>
                 <CardTitle>Case Activity</CardTitle>
@@ -227,30 +299,42 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
                   ))}
                 </div>
               </div>
-              {caseData.specialRequirements && (
+              {caseData.specialRequirements.length > 0 && (
                 <>
                     <Separator />
                     <div>
                         <span className="font-medium flex items-center gap-2"><Info className="h-4 w-4 text-muted-foreground" /> Special Requirements:</span>
-                        <p className="text-sm text-muted-foreground mt-1">{caseData.specialRequirements}</p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                            {caseData.specialRequirements.map((req) => (
+                                <Badge variant='outline' key={req}>{req}</Badge>
+                            ))}
+                        </div>
                     </div>
                 </>
               )}
-              {caseData.mobilityNeeds && (
+              {caseData.mobilityNeeds.length > 0 && (
                 <>
                     <Separator />
                     <div>
                         <span className="font-medium flex items-center gap-2"><Accessibility className="h-4 w-4 text-muted-foreground" /> Mobility Needs:</span>
-                        <p className="text-sm text-muted-foreground mt-1">{caseData.mobilityNeeds}</p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                            {caseData.mobilityNeeds.map((need) => (
+                                <Badge variant='outline' key={need}>{need}</Badge>
+                            ))}
+                        </div>
                     </div>
                 </>
               )}
-              {caseData.requiredVehicle && (
+              {caseData.requiredVehicle.length > 0 && (
                 <>
                     <Separator />
                     <div>
                         <span className="font-medium flex items-center gap-2"><CarFront className="h-4 w-4 text-muted-foreground" /> Required Vehicle:</span>
-                        <p className="text-sm text-muted-foreground mt-1">{caseData.requiredVehicle}</p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                            {caseData.requiredVehicle.map((vehicle) => (
+                                <Badge variant='outline' key={vehicle}>{vehicle}</Badge>
+                            ))}
+                        </div>
                     </div>
                 </>
               )}
