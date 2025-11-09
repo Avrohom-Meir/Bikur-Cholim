@@ -1,20 +1,52 @@
+
 'use client';
 
 import React, { useMemo, type ReactNode, useEffect } from 'react';
 import { FirebaseProvider, useUser } from '@/firebase/provider';
 import { initializeFirebase } from '@/firebase';
-import { getAuth, signInAnonymously } from 'firebase/auth';
+import { usePathname, useRouter } from 'next/navigation';
+
+const AUTH_ROUTES = ['/login', '/signup', '/forgot-password'];
+const isAuthRoute = (pathname: string) => AUTH_ROUTES.includes(pathname);
 
 function AuthGate({ children }: { children: ReactNode }) {
     const { user, isUserLoading } = useUser();
-    const auth = getAuth();
+    const router = useRouter();
+    const pathname = usePathname();
 
     useEffect(() => {
-        if (!isUserLoading && !user) {
-            signInAnonymously(auth);
+        // If user data is still loading, do nothing.
+        if (isUserLoading) {
+            return;
         }
-    }, [user, isUserLoading, auth]);
+        
+        const userIsAuthenticated = user && !user.isAnonymous;
+        const onAuthRoute = isAuthRoute(pathname);
 
+        // If user is authenticated...
+        if (userIsAuthenticated) {
+            // ...and they are on an auth route (login/signup), redirect to home.
+            if (onAuthRoute) {
+                router.replace('/');
+            }
+        // If user is not authenticated...
+        } else {
+            // ...and they are not on an auth route, redirect to login.
+            if (!onAuthRoute) {
+                router.replace('/login');
+            }
+        }
+    }, [user, isUserLoading, router, pathname]);
+
+    // Show a loading screen while checking auth state, except on auth routes
+    if (isUserLoading && !isAuthRoute(pathname)) {
+        return (
+            <div className="flex h-screen w-full items-center justify-center">
+                <p>Loading...</p>
+            </div>
+        );
+    }
+    
     return <>{children}</>;
 }
 
