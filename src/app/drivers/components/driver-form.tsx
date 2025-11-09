@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import type { Driver, QualificationType } from '@/lib/types';
+import type { Driver } from '@/lib/types';
 import { Checkbox } from '@/components/ui/checkbox';
 import { qualificationTypes } from '@/lib/types';
 import { Separator } from '@/components/ui/separator';
@@ -111,7 +111,11 @@ export function DriverForm({ initialData, onFormSubmit, setOpen, isEditMode = fa
                     <FormItem>
                         <FormLabel>Operating Areas</FormLabel>
                         <FormControl>
-                            <Input placeholder="e.g., Downtown, East Side (comma separated)" {...field} onChange={(e) => field.onChange(e.target.value.split(',').map(s => s.trim()))} />
+                            <Input 
+                                placeholder="e.g., Downtown, East Side" 
+                                value={Array.isArray(field.value) ? field.value.join(', ') : ''} 
+                                onChange={(e) => field.onChange(e.target.value.split(',').map(s => s.trim()))} 
+                            />
                         </FormControl>
                         <FormDescription>Comma-separated list of areas.</FormDescription>
                         <FormMessage />

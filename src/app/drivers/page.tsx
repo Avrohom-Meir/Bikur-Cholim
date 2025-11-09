@@ -1,3 +1,4 @@
+
 'use client';
 import { DriverList } from './components/driver-list';
 import * as React from 'react';
@@ -38,5 +39,3 @@ export default function DriversPage() {
     </div>
   );
 }
-
-    

@@ -210,7 +210,7 @@ export function DriverClientPage({ initialDriverData }: { initialDriverData: Dri
     updateDocumentNonBlocking(docRef, updatedData);
     toast({
       title: 'Driver Updated',
-      description: `${updatedData.name}'s profile has been successfully updated.`,
+      description: `${driver.name}'s profile has been successfully updated.`,
     });
   };
 
@@ -256,7 +256,10 @@ export function DriverClientPage({ initialDriverData }: { initialDriverData: Dri
                 <DriverForm
                     isEditMode={true}
                     initialData={driver}
-                    onFormSubmit={(values) => handleUpdate(values as Partial<Omit<Driver, 'id'>>)}
+                    onFormSubmit={(values) => {
+                        handleUpdate(values as Partial<Omit<Driver, 'id'>>);
+                        setIsEditModalOpen(false);
+                    }}
                     setOpen={setIsEditModalOpen}
                 />
             </DialogContent>
