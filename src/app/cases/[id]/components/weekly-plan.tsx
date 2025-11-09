@@ -93,7 +93,7 @@ function TaskCard({ task }: { task: CaseTask }) {
         </div>
         <Separator className='my-2' />
         <div className="space-y-1">
-            {task.assignments.map((assignment, index) => (
+            {task.assignments && task.assignments.map((assignment, index) => (
                 <AssignmentRow key={index} assignment={assignment} />
             ))}
         </div>
@@ -116,7 +116,7 @@ export function WeeklyPlan({ caseData: initialCaseData }: { caseData: Case }) {
         title: newTaskData.title,
         day: newTaskData.day as any,
         status: 'Open',
-        assignments: [], // Default to no assignments
+        assignments: [], // Ensure assignments is always initialized
     };
 
     const updatedTasks = [...(caseData.tasks || []), newTask];
