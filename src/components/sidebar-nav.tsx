@@ -12,7 +12,8 @@ import {
   CalendarCheck,
   LogOut,
   LogIn,
-  UserPlus
+  UserPlus,
+  Rocket,
 } from 'lucide-react';
 import { useAuth, useUser } from '@/firebase';
 import {
@@ -158,6 +159,25 @@ export function AppSidebar() {
         )}
       </SidebarContent>
       <SidebarFooter>
+        {user && !user.isAnonymous && (
+            <>
+                <Separator className="my-2" />
+                <SidebarMenu>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            asChild
+                            isActive={pathname.startsWith('/seed')}
+                            tooltip={{ children: 'Seed Data' }}
+                        >
+                            <Link href="/seed">
+                                <Rocket />
+                                <span>Seed Data</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                </SidebarMenu>
+            </>
+        )}
         <Separator className="my-2" />
         <div className="p-2">
             <AuthSection />
