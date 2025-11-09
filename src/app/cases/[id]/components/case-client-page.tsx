@@ -149,12 +149,14 @@ function CaseExpenses({ caseData, onUpdateExpenses }: { caseData: Case, onUpdate
     const totalExpenses = (caseData.expenses || []).reduce((sum, exp) => sum + exp.amount, 0);
 
     return (
-        <div className='pt-6'>
-            <h3 className="font-semibold flex items-center justify-between gap-2 text-lg">
-                <div className='flex items-center gap-2'><CreditCard /> Expenses</div>
+        <Card>
+            <CardHeader className="flex flex-row items-start justify-between">
+                <div>
+                    <CardTitle className='flex items-center gap-2 text-base'><CreditCard /> Expenses</CardTitle>
+                </div>
                 <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
                     <DialogTrigger asChild>
-                        <Button size="sm" variant="outline"><PlusCircle className="mr-2 h-4 w-4" /> Add Expense</Button>
+                        <Button size="sm" variant="outline"><PlusCircle className="mr-2 h-4 w-4" /> Add</Button>
                     </DialogTrigger>
                     <DialogContent>
                         <DialogHeader>
@@ -164,11 +166,11 @@ function CaseExpenses({ caseData, onUpdateExpenses }: { caseData: Case, onUpdate
                         <AddExpenseForm onExpenseAdd={handleExpenseAdd} setOpen={setIsAddModalOpen} />
                     </DialogContent>
                 </Dialog>
-            </h3>
-            <div className="mt-4 space-y-4">
+            </CardHeader>
+            <CardContent>
                 {(caseData.expenses || []).length > 0 ? (
                     <>
-                        <div className="space-y-2">
+                        <div className="space-y-3">
                             {caseData.expenses?.map((exp) => (
                                 <div key={exp.id} className="flex justify-between items-center text-sm">
                                     <div>
@@ -179,7 +181,7 @@ function CaseExpenses({ caseData, onUpdateExpenses }: { caseData: Case, onUpdate
                                 </div>
                             ))}
                         </div>
-                        <Separator />
+                        <Separator className='my-3' />
                         <div className="flex justify-between font-semibold text-base">
                             <p>Total Expenses</p>
                             <p>${totalExpenses.toFixed(2)}</p>
@@ -188,17 +190,21 @@ function CaseExpenses({ caseData, onUpdateExpenses }: { caseData: Case, onUpdate
                 ) : (
                     <p className="text-sm text-muted-foreground text-center">No expenses recorded yet.</p>
                 )}
-            </div>
-        </div>
+            </CardContent>
+        </Card>
     )
 }
 
 function EnhancedWeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpdateTasks: (tasks: CaseTask[]) => void }) {
     return (
-        <div>
-             <h3 className='font-semibold flex items-center gap-2 text-lg mb-4'><CalendarDays /> Weekly Plan</h3>
-            <WeeklyPlan caseData={caseData} onUpdateTasks={onUpdateTasks} />
-        </div>
+        <Card>
+            <CardHeader>
+                <CardTitle className='flex items-center gap-2'><CalendarDays /> Weekly Plan</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <WeeklyPlan caseData={caseData} onUpdateTasks={onUpdateTasks} />
+            </CardContent>
+        </Card>
     )
 }
 
@@ -277,17 +283,20 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
                 <CardDescription>Created on {formatDate(caseData.date)}</CardDescription>
             </CardHeader>
             <CardContent>
-                <p className="text-muted-foreground pb-6">{caseData.description}</p>
-                <Separator />
-                <div className='pt-6'>
-                    <EnhancedWeeklyPlan caseData={caseData} onUpdateTasks={handleUpdateTasks} />
-                </div>
+                <p className="text-muted-foreground">{caseData.description}</p>
             </CardContent>
           </Card>
           <Card>
+            <CardHeader>
+                <CardTitle className='flex items-center gap-2'><MapPin /> Locations & Contacts</CardTitle>
+            </CardHeader>
             <CardContent>
-                <CaseExpenses caseData={caseData} onUpdateExpenses={handleUpdateExpenses} />
-                <Separator className="my-6" />
+                    <CaseLocations caseData={caseData} onUpdateLocations={handleUpdateLocations} />
+            </CardContent>
+          </Card>
+          <EnhancedWeeklyPlan caseData={caseData} onUpdateTasks={handleUpdateTasks} />
+          <Card>
+            <CardContent className="pt-6">
                 <CaseActivityTable caseId={caseData.id} />
             </CardContent>
           </Card>
@@ -368,6 +377,8 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
                 </CardContent>
             </Card>
 
+            <CaseExpenses caseData={caseData} onUpdateExpenses={handleUpdateExpenses} />
+
             {assignedVolunteer && (
                 <Card>
                      <CardHeader>
@@ -394,15 +405,6 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
                     </CardContent>
                 </Card>
             )}
-
-            <Card>
-                <CardHeader>
-                    <CardTitle className='flex items-center gap-2 text-base'><MapPin /> Locations & Contacts</CardTitle>
-                </CardHeader>
-                <CardContent>
-                     <CaseLocations caseData={caseData} onUpdateLocations={handleUpdateLocations} />
-                </CardContent>
-            </Card>
         </div>
       </main>
     </div>

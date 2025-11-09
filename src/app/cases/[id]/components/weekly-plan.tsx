@@ -4,6 +4,8 @@
 import {
   Card,
   CardContent,
+  CardHeader,
+  CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { type Case, type CaseTask, type TaskAssignment } from '@/lib/types';
@@ -52,56 +54,7 @@ import { cn } from '@/lib/utils';
 import { Timestamp } from 'firebase/firestore';
 import { TaskEditor } from '@/components/task-editor';
 
-function AssignmentRow({ assignment }: { assignment: TaskAssignment }) {
-    const assignedPersonnel = assignment.assignedTo
-      .map(id => {
-        const volunteer = volunteers.find(v => v.id === id);
-        if (volunteer) return { ...volunteer, type: 'volunteer' };
-        const driver = drivers.find(d => d.id === id);
-        if (driver) return { ...driver, type: 'driver' };
-        return null;
-      })
-      .filter(Boolean);
-  
-    return (
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase text-muted-foreground">{assignment.type}</span>
-            {assignment.startTime && (
-                <Badge variant="outline" className='text-xs'>
-                    <Clock className="mr-1 h-3 w-3" />
-                    {assignment.startTime} {assignment.endTime && `- ${assignment.endTime}`}
-                </Badge>
-            )}
-        </div>
-        {assignedPersonnel.length > 0 ? (
-            <div className="flex items-center gap-2">
-                <div className="flex -space-x-2 overflow-hidden">
-                    <TooltipProvider>
-                        {assignedPersonnel.map(person => (
-                            <Tooltip key={person!.id}>
-                                <TooltipTrigger asChild>
-                                    <Avatar className="h-6 w-6 border-2 border-background">
-                                        <AvatarImage src={person!.avatarUrl} alt={person!.name} />
-                                        <AvatarFallback>{person!.name.charAt(0)}</AvatarFallback>
-                                    </Avatar>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{person!.name}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        ))}
-                    </TooltipProvider>
-                </div>
-            </div>
-        ) : (
-            <Badge variant="outline" className='gap-1.5 text-xs border-dashed'><AlertTriangle className='h-3 w-3' /> Open</Badge>
-        )}
-      </div>
-    );
-  }
-
-function TaskCard({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onTaskDelete: (taskId: string) => void; onTaskUpdate: (taskId: string, values: any) => void; }) {
+function TaskRow({ task, onTaskUpdate, onTaskDelete }: { task: CaseTask, onTaskUpdate: (taskId: string, values: any) => void; onTaskDelete: (taskId: string) => void; }) {
     const [isOpen, setIsOpen] = React.useState(false);
 
     const statusIcon = {
@@ -109,7 +62,7 @@ function TaskCard({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onTask
         'Partially Arranged': <Circle className="h-5 w-5 text-yellow-500" />,
         'Open': <AlertTriangle className="h-5 w-5 text-orange-500" />,
     }[task.status];
-
+    
     const handleUpdate = (updatedValues: Partial<Omit<CaseTask, "id" | "caseId">>) => {
         onTaskUpdate(task.id, updatedValues);
     }
@@ -117,17 +70,16 @@ function TaskCard({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onTask
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
-                <div className="rounded-lg border bg-card p-3 text-sm cursor-pointer hover:bg-muted/50 transition-colors">
-                    <div className="flex items-start justify-between mb-2">
-                        <p className="font-semibold">{task.title}</p>
-                        {statusIcon}
-                    </div>
-                    <Separator className='my-2' />
-                    <div className="space-y-3">
-                        {task.assignments && task.assignments.map((assignment, index) => (
-                            <AssignmentRow key={index} assignment={assignment} />
-                        ))}
-                    </div>
+                <div className="flex items-center justify-between p-2 rounded-md hover:bg-muted cursor-pointer transition-colors">
+                    <p className="font-medium text-sm">{task.title}</p>
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger>{statusIcon}</TooltipTrigger>
+                            <TooltipContent>
+                                <p>{task.status}</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
                 </div>
             </DialogTrigger>
             <TaskEditor 
@@ -268,26 +220,30 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
                 <p className="text-muted-foreground">No weekly plan has been created for this case yet.</p>
             </div>
         ) : (
-            <div className="grid grid-cols-7 gap-4 min-w-[1200px]">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4">
                 {daysInWeek.map((day) => {
                     const dayTasks = tasks.filter(task => {
                         const taskDate = task.date instanceof Timestamp ? task.date.toDate() : new Date(task.date as string);
                         return isSameDay(taskDate, day);
                     });
                     return (
-                        <div key={day.toString()} className="rounded-lg bg-secondary/50 p-4 space-y-3">
-                            <h3 className="mb-1 font-semibold text-center">{format(day, 'E')}</h3>
-                            <p className="text-xs text-muted-foreground text-center mb-3">{format(day, 'd MMM')}</p>
-                            {dayTasks.length > 0 ? (
-                                <div className="space-y-3">
-                                {dayTasks.map(task => (
-                                    <TaskCard key={task.id} task={task} onTaskDelete={handleTaskDelete} onTaskUpdate={handleTaskUpdate} />
-                                ))}
-                                </div>
-                            ) : (
-                                <p className="text-xs text-muted-foreground pt-4 text-center">No tasks.</p>
-                            )}
-                        </div>
+                        <Card key={day.toString()}>
+                            <CardHeader className="p-4">
+                                <CardTitle className="text-base text-center">{format(day, 'E')}</CardTitle>
+                                <p className="text-xs text-muted-foreground text-center">{format(day, 'd MMM')}</p>
+                            </CardHeader>
+                            <CardContent className="p-2 pt-0 space-y-2">
+                                {dayTasks.length > 0 ? (
+                                    <div className="space-y-1">
+                                    {dayTasks.map(task => (
+                                        <TaskRow key={task.id} task={task} onTaskDelete={handleTaskDelete} onTaskUpdate={handleTaskUpdate} />
+                                    ))}
+                                    </div>
+                                ) : (
+                                    <p className="text-xs text-muted-foreground pt-2 text-center">No tasks.</p>
+                                )}
+                            </CardContent>
+                        </Card>
                     )
                 })}
             </div>
