@@ -138,7 +138,11 @@ export function VolunteerForm({ initialData, onFormSubmit, setOpen, isEditMode =
                     <FormItem>
                         <FormLabel>Operating Areas</FormLabel>
                         <FormControl>
-                            <Input placeholder="e.g., Downtown, East Side (comma separated)" {...field} onChange={(e) => field.onChange(e.target.value.split(',').map(s => s.trim()))} />
+                            <Input 
+                                placeholder="e.g., Downtown, East Side" 
+                                value={Array.isArray(field.value) ? field.value.join(', ') : field.value} 
+                                onChange={(e) => field.onChange(e.target.value.split(',').map(s => s.trim()))} 
+                            />
                         </FormControl>
                         <FormDescription>Comma-separated list of areas.</FormDescription>
                         <FormMessage />
@@ -267,7 +271,7 @@ export function VolunteerForm({ initialData, onFormSubmit, setOpen, isEditMode =
             </FormItem>
           )}
         />
-        
+
         <div className="flex justify-end gap-2 pt-4">
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
             Cancel
