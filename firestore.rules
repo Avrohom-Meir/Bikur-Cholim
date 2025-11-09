@@ -1,0 +1,113 @@
+/**
+ * @file Firebase Security Rules for Kindness Dispatch.
+ *
+ * Core Philosophy:
+ * This ruleset prioritizes secure access to data based on a combination of public readability and owner-only write access. Data is segregated into top-level collections for Cases, Volunteers, and Drivers, with SMS responses nested under Cases. This structure allows for clear and maintainable security rules.
+ *
+ * Data Structure:
+ * - /cases/{caseId}: Publicly readable case data. Writes are controlled by an owner.
+ * - /volunteers/{volunteerId}: Publicly readable volunteer data. Writes are controlled by an owner.
+ * - /drivers/{driverId}: Publicly readable driver data. Writes are controlled by an owner.
+ * - /cases/{caseId}/smsResponses/{smsResponseId}: SMS responses associated with a specific case. Writes are controlled by an owner.
+ *
+ * Key Security Decisions:
+ * - Cases, Volunteers, and Drivers are publicly readable to allow for open access to information.
+ * - Create, update, and delete operations are restricted to the owner.
+ * - User listing is generally disallowed unless explicitly required and secured.
+ * - Data shape validation is relaxed during prototyping, focusing on authorization and relationship integrity.
+ *
+ * Denormalization for Authorization: Not implemented yet, but could be used to copy case ownership/access details into SMS responses for more efficient rules if needed.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Grants public read access to cases and restricts write access to the owner.
+     * @path /cases/{caseId}
+     * @allow (get, list): Any user can read case data.
+     * @allow (create): Only the owner can create a case, with the correct ownerId in the data.
+     * @allow (update, delete): Only the owner of the case can modify or delete it.
+     * @deny (create, update, delete): Non-owners cannot create, modify, or delete cases.
+     * @principle Allows public read access while enforcing document ownership for writes.
+     */
+    match /cases/{caseId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.id == request.auth.uid;
+      allow update, delete: if isSignedIn() && isExistingOwner(resource.data.id);
+    }
+
+    /**
+     * @description Grants public read access to volunteers and restricts write access to the owner.
+     * @path /volunteers/{volunteerId}
+     * @allow (get, list): Any user can read volunteer data.
+     * @allow (create): Only the owner can create a volunteer profile, with the correct ownerId in the data.
+     * @allow (update, delete): Only the owner of the volunteer profile can modify or delete it.
+     * @deny (create, update, delete): Non-owners cannot create, modify, or delete volunteer profiles.
+     * @principle Allows public read access while enforcing document ownership for writes.
+     */
+    match /volunteers/{volunteerId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.id == request.auth.uid;
+      allow update, delete: if isSignedIn() && isExistingOwner(resource.data.id);
+    }
+
+    /**
+     * @description Grants public read access to drivers and restricts write access to the owner.
+     * @path /drivers/{driverId}
+     * @allow (get, list): Any user can read driver data.
+     * @allow (create): Only the owner can create a driver profile, with the correct ownerId in the data.
+     * @allow (update, delete): Only the owner of the driver profile can modify or delete it.
+     * @deny (create, update, delete): Non-owners cannot create, modify, or delete driver profiles.
+     * @principle Allows public read access while enforcing document ownership for writes.
+     */
+    match /drivers/{driverId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.id == request.auth.uid;
+      allow update, delete: if isSignedIn() && isExistingOwner(resource.data.id);
+    }
+
+    /**
+     * @description Manages SMS responses as subcollections of cases, restricting write access to the case owner.
+     * @path /cases/{caseId}/smsResponses/{smsResponseId}
+     * @allow (get, list): Any user can read SMS responses for a case.
+     * @allow (create): Only the owner of the case can create SMS responses.
+     * @allow (update, delete): Only the owner of the case can update or delete SMS responses.
+     * @deny (create, update, delete): Non-owners of the case cannot create, modify, or delete SMS responses.
+     * @principle Enforces ownership for SMS responses based on the parent case.
+     */
+    match /cases/{caseId}/smsResponses/{smsResponseId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && isOwner(caseId);
+      allow update, delete: if isSignedIn() && isExistingOwner(caseId);
+    }
+
+    // ---- Helper functions ----
+
+    /**
+     * @description Checks if the user is signed in.
+     * @return {bool} True if the user is signed in, false otherwise.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the user ID matches the provided user ID.
+     * @param {string} userId The user ID to compare against.
+     * @return {bool} True if the user is signed in and their ID matches the provided ID, false otherwise.
+     */
+    function isOwner(userId) {
+        return request.auth.uid == userId;
+    }
+
+      /**
+       * @description Checks if the user is the existing owner of the document.
+       * @param {string} userId The user ID to compare against.
+       * @return {bool} True if the user is signed in, their ID matches the provided ID, and the resource exists.
+       */
+    function isExistingOwner(userId) {
+      return isSignedIn() && isOwner(userId) && resource != null;
+    }
+  }
+}

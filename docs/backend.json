@@ -1,0 +1,229 @@
+{
+  "entities": {
+    "Case": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Case",
+      "type": "object",
+      "description": "Represents a case requiring assistance.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the case."
+        },
+        "details": {
+          "type": "string",
+          "description": "Detailed description of the assistance required."
+        },
+        "status": {
+          "type": "string",
+          "description": "Current status of the case (e.g., open, assigned, closed)."
+        },
+        "helpTypes": {
+          "type": "array",
+          "description": "Types of help needed for the case (e.g., home help, childcare).",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "details",
+        "status",
+        "helpTypes"
+      ]
+    },
+    "Volunteer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Volunteer",
+      "type": "object",
+      "description": "Represents a volunteer offering assistance.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the volunteer."
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the volunteer."
+        },
+        "gender": {
+          "type": "string",
+          "description": "Gender of the volunteer."
+        },
+        "contactNumber": {
+          "type": "string",
+          "description": "Contact phone number of the volunteer."
+        },
+        "availableHelpTypes": {
+          "type": "array",
+          "description": "Types of help the volunteer can provide.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "gender",
+        "availableHelpTypes"
+      ]
+    },
+    "Driver": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Driver",
+      "type": "object",
+      "description": "Represents a driver available for transportation assistance.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the driver."
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the driver."
+        },
+        "contactNumber": {
+          "type": "string",
+          "description": "Contact phone number of the driver."
+        },
+        "vehicleDetails": {
+          "type": "string",
+          "description": "Details about the driver's vehicle (e.g., make, model)."
+        },
+        "availability": {
+          "type": "string",
+          "description": "Driver availability information."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "contactNumber",
+        "vehicleDetails",
+        "availability"
+      ]
+    },
+    "SmsResponse": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SmsResponse",
+      "type": "object",
+      "description": "Represents a response to an SMS message sent to a volunteer or driver.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SMS response."
+        },
+        "caseId": {
+          "type": "string",
+          "description": "Reference to Case. (Relationship: Case 1:N SmsResponse)"
+        },
+        "responderId": {
+          "type": "string",
+          "description": "Identifier of the volunteer or driver who responded."
+        },
+        "responseMessage": {
+          "type": "string",
+          "description": "Content of the SMS response."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp of when the SMS response was received.",
+          "format": "date-time"
+        },
+        "helpTypeOffered": {
+          "type": "string",
+          "description": "The type of help offered in this specific appointment."
+        }
+      },
+      "required": [
+        "id",
+        "caseId",
+        "responderId",
+        "responseMessage",
+        "timestamp",
+        "helpTypeOffered"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/cases/{caseId}",
+        "definition": {
+          "entityName": "Case",
+          "schema": {
+            "$ref": "#/backend/entities/Case"
+          },
+          "description": "Represents a case requiring assistance.  Cases are globally accessible, though specific access can be controlled via custom rules if needed.",
+          "params": [
+            {
+              "name": "caseId",
+              "description": "Unique identifier for the case."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/volunteers/{volunteerId}",
+        "definition": {
+          "entityName": "Volunteer",
+          "schema": {
+            "$ref": "#/backend/entities/Volunteer"
+          },
+          "description": "Represents a volunteer offering assistance. Volunteers are globally accessible, though specific access can be controlled via custom rules if needed.",
+          "params": [
+            {
+              "name": "volunteerId",
+              "description": "Unique identifier for the volunteer."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/drivers/{driverId}",
+        "definition": {
+          "entityName": "Driver",
+          "schema": {
+            "$ref": "#/backend/entities/Driver"
+          },
+          "description": "Represents a driver available for transportation assistance. Drivers are globally accessible, though specific access can be controlled via custom rules if needed.",
+          "params": [
+            {
+              "name": "driverId",
+              "description": "Unique identifier for the driver."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/cases/{caseId}/smsResponses/{smsResponseId}",
+        "definition": {
+          "entityName": "SmsResponse",
+          "schema": {
+            "$ref": "#/backend/entities/SmsResponse"
+          },
+          "description": "Represents a response to an SMS message sent to a volunteer or driver related to a specific case.",
+          "params": [
+            {
+              "name": "caseId",
+              "description": "Unique identifier for the parent case."
+            },
+            {
+              "name": "smsResponseId",
+              "description": "Unique identifier for the SMS response."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore data structure is designed to support the Kindness Dispatch application, focusing on security, scalability, and debuggability as per the core design principles. It leverages denormalization and structural segregation to ensure authorization independence and clear security rules.\n\nCases are stored in a top-level `/cases` collection. Volunteers and Drivers are stored in their respective top-level collections (`/volunteers`, `/drivers`). This segregation ensures homogeneous security postures. SMS responses are stored as subcollections under each case (`/cases/{caseId}/smsResponses`).\n\nAuthorization Independence is achieved by avoiding `get()` calls in security rules. For example, access to SMS responses under a case does not depend on fetching data from the case document itself. This is not currently denormalized, but if there are security concerns that require it, the case ownership or access details could be denormalized into each `smsResponse` document.\n\nThe structure supports the required QAPs by:\n\n*   Segregating data: The distinct collections for cases, volunteers, and drivers ensure that `list` operations can be performed securely, as each collection has its own security rules.\n*   SMS Responses as subcollections: This allows for efficient querying of SMS responses related to a specific case, while still maintaining a clear ownership structure.\n\nThis structure facilitates straightforward security rules based on path-based ownership and role-based access control, making the application more secure and easier to maintain."
+  }
+}
