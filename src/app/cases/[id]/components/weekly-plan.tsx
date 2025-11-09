@@ -4,13 +4,12 @@
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { type Case, type CaseTask, type TaskAssignment } from '@/lib/types';
-import { CheckCircle, Circle, CalendarDays, PlusCircle, AlertTriangle, Trash2, Pencil, Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CheckCircle, Circle, CalendarDays, PlusCircle, AlertTriangle, Trash2, Pencil, Calendar as CalendarIcon, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import { drivers, volunteers } from '@/lib/data';
 import {
   Avatar,
@@ -67,8 +66,16 @@ function AssignmentRow({ assignment }: { assignment: TaskAssignment }) {
       .filter(Boolean);
   
     return (
-      <div className="flex items-center justify-between py-2">
-        <span className="text-xs font-semibold uppercase text-muted-foreground">{assignment.type}</span>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase text-muted-foreground">{assignment.type}</span>
+            {assignment.startTime && (
+                <Badge variant="outline" className='text-xs'>
+                    <Clock className="mr-1 h-3 w-3" />
+                    {assignment.startTime} {assignment.endTime && `- ${assignment.endTime}`}
+                </Badge>
+            )}
+        </div>
         {assignedPersonnel.length > 0 ? (
             <div className="flex items-center gap-2">
                 <div className="flex -space-x-2 overflow-hidden">
@@ -131,10 +138,7 @@ function TaskDetails({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onT
                     {task.assignments && task.assignments.length > 0 ? (
                         task.assignments.map((assignment, index) => (
                             <Card key={index} className='bg-secondary/50'>
-                                <CardHeader className='p-4 pb-2'>
-                                    <CardTitle className='text-base'>{assignment.type}</CardTitle>
-                                </CardHeader>
-                                <CardContent className='p-4 pt-0'>
+                                <CardContent className='p-4'>
                                     <AssignmentRow assignment={assignment} />
                                 </CardContent>
                             </Card>
@@ -207,7 +211,7 @@ function TaskCard({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onTask
                         {statusIcon}
                     </div>
                     <Separator className='my-2' />
-                    <div className="space-y-1">
+                    <div className="space-y-3">
                         {task.assignments && task.assignments.map((assignment, index) => (
                             <AssignmentRow key={index} assignment={assignment} />
                         ))}

@@ -51,6 +51,8 @@ export type QualificationType = typeof qualificationTypes[number];
 export type TaskAssignment = {
     type: string;
     assignedTo: string[]; // volunteerId or driverId
+    startTime?: string;
+    endTime?: string;
 };
 
 export type CaseTask = {

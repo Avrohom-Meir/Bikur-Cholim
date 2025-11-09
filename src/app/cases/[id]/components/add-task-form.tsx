@@ -16,7 +16,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { daysOfWeek, taskTypes, type CaseTask } from '@/lib/types';
+import { taskTypes, type CaseTask } from '@/lib/types';
 import { drivers, volunteers } from '@/lib/data';
 import { Separator } from '@/components/ui/separator';
 import { MultiSelect } from '@/components/ui/multi-select';
@@ -32,6 +32,8 @@ import { Timestamp } from 'firebase/firestore';
 const assignmentSchema = z.object({
   type: z.string().min(1, 'Stage title is required.'),
   assignedTo: z.array(z.string()), // Can be empty
+  startTime: z.string().optional(),
+  endTime: z.string().optional(),
 });
 
 const formSchema = z.object({
@@ -88,7 +90,7 @@ export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode
     const currentAssignments = form.getValues('assignments') || [];
     const newAssignments = selectedStages.map(stage => {
         const existing = currentAssignments.find(a => a.type === stage);
-        return existing || { type: stage, assignedTo: [] };
+        return existing || { type: stage, assignedTo: [], startTime: '', endTime: '' };
     });
     form.setValue('assignments', newAssignments, { shouldValidate: true });
   }, [selectedStages, form]);
@@ -220,7 +222,35 @@ export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode
                     <CardHeader className="p-4">
                         <CardTitle className="text-base">{stage}</CardTitle>
                     </CardHeader>
-                    <CardContent className="p-4 pt-0">
+                    <CardContent className="p-4 pt-0 space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
+                             <FormField
+                                control={form.control}
+                                name={`assignments.${assignmentIndex}.startTime`}
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Start Time</FormLabel>
+                                        <FormControl>
+                                            <Input type="time" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name={`assignments.${assignmentIndex}.endTime`}
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>End Time</FormLabel>
+                                        <FormControl>
+                                            <Input type="time" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        </div>
                         <FormField
                             control={form.control}
                             name={`assignments.${assignmentIndex}.assignedTo`}
