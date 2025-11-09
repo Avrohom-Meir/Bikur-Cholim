@@ -262,20 +262,20 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
                 <Badge className='bg-orange-100 text-orange-800'>{openTasks} Open</Badge>
             </div>
         )}
-      <div>
+      <div className="overflow-x-auto">
         {tasks.length === 0 ? (
              <div className="flex flex-col items-center justify-center rounded-md border border-dashed p-8 text-center">
                 <p className="text-muted-foreground">No weekly plan has been created for this case yet.</p>
             </div>
         ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+            <div className="grid grid-cols-7 gap-4 min-w-[1200px]">
                 {daysInWeek.map((day) => {
                     const dayTasks = tasks.filter(task => {
                         const taskDate = task.date instanceof Timestamp ? task.date.toDate() : new Date(task.date as string);
                         return isSameDay(taskDate, day);
                     });
                     return (
-                        <div key={day.toString()} className="rounded-lg bg-secondary/50 p-4">
+                        <div key={day.toString()} className="rounded-lg bg-secondary/50 p-4 space-y-3">
                             <h3 className="mb-1 font-semibold text-center">{format(day, 'E')}</h3>
                             <p className="text-xs text-muted-foreground text-center mb-3">{format(day, 'd MMM')}</p>
                             {dayTasks.length > 0 ? (
