@@ -1,8 +1,23 @@
 'use client';
 
-import React, { useMemo, type ReactNode } from 'react';
-import { FirebaseProvider } from '@/firebase/provider';
+import React, { useMemo, type ReactNode, useEffect } from 'react';
+import { FirebaseProvider, useUser } from '@/firebase/provider';
 import { initializeFirebase } from '@/firebase';
+import { getAuth, signInAnonymously } from 'firebase/auth';
+
+function AuthGate({ children }: { children: ReactNode }) {
+    const { user, isUserLoading } = useUser();
+    const auth = getAuth();
+
+    useEffect(() => {
+        if (!isUserLoading && !user) {
+            signInAnonymously(auth);
+        }
+    }, [user, isUserLoading, auth]);
+
+    return <>{children}</>;
+}
+
 
 interface FirebaseClientProviderProps {
   children: ReactNode;
@@ -20,7 +35,9 @@ export function FirebaseClientProvider({ children }: FirebaseClientProviderProps
       auth={firebaseServices.auth}
       firestore={firebaseServices.firestore}
     >
-      {children}
+      <AuthGate>
+        {children}
+      </AuthGate>
     </FirebaseProvider>
   );
 }
