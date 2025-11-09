@@ -67,10 +67,8 @@ function CaseActivityTable({ caseId }: { caseId: string }) {
     }
 
     const formatDate = (date: string | Timestamp) => {
-      if (date instanceof Timestamp) {
-        return format(date.toDate(), 'PPP');
-      }
-      return format(new Date(date), 'PPP');
+      const dateObj = date instanceof Timestamp ? date.toDate() : new Date(date);
+      return format(dateObj, 'PPP');
     }
 
     return (
@@ -144,10 +142,8 @@ function CaseExpenses({ caseData, onUpdateExpenses }: { caseData: Case, onUpdate
     };
     
     const formatDate = (date: string | Timestamp) => {
-        if (date instanceof Timestamp) {
-            return format(date.toDate(), 'PPP');
-        }
-        return format(new Date(date), 'PPP');
+        const dateObj = date instanceof Timestamp ? date.toDate() : new Date(date);
+        return format(dateObj, 'PPP');
     }
 
     const totalExpenses = (caseData.expenses || []).reduce((sum, exp) => sum + exp.amount, 0);
@@ -212,24 +208,20 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
   const firestore = useFirestore();
 
   const caseDocRef = useMemoFirebase(() => doc(firestore, 'cases', initialCaseData.id), [firestore, initialCaseData.id]);
-  const { data: caseData, isLoading } = useDoc<Case>(caseDocRef);
+  const { data, isLoading } = useDoc<Case>(caseDocRef);
+  const caseData = data || initialCaseData;
   
-  if (isLoading) {
+  if (isLoading && !caseData) {
     return <div>Loading...</div>;
-  }
-
-  if (!caseData) {
-    notFound();
   }
   
   const formatDate = (date: string | Timestamp | Date) => {
-    if (date instanceof Timestamp) {
-        return format(date.toDate(), 'PPP');
-    }
-    return format(new Date(date), 'PPP');
+    const dateObj = date instanceof Timestamp ? date.toDate() : new Date(date);
+    return format(dateObj, 'PPP');
   }
 
   const handleUpdate = (updatedData: Partial<Omit<Case, 'id'>>) => {
+    if (!caseData) return;
     const docRef = doc(firestore, 'cases', caseData.id);
     updateDocumentNonBlocking(docRef, updatedData);
     toast({
@@ -341,7 +333,7 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
                     <CardTitle className='flex items-center gap-2 text-base'><Accessibility /> Client Needs & Logistics</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4 text-sm">
-                    {caseData.specialRequirements.length > 0 && (
+                    {caseData.specialRequirements && caseData.specialRequirements.length > 0 && (
                         <div>
                             <span className="font-medium flex items-center gap-2 mb-2">Special Requirements:</span>
                             <div className="flex flex-wrap gap-2">
@@ -351,7 +343,7 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
                             </div>
                         </div>
                     )}
-                    {caseData.mobilityNeeds.length > 0 && (
+                    {caseData.mobilityNeeds && caseData.mobilityNeeds.length > 0 && (
                         <div>
                             <span className="font-medium flex items-center gap-2 mb-2">Mobility Needs:</span>
                             <div className="flex flex-wrap gap-2">
@@ -361,7 +353,7 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
                             </div>
                         </div>
                     )}
-                    {caseData.requiredVehicle.length > 0 && (
+                    {caseData.requiredVehicle && caseData.requiredVehicle.length > 0 && (
                         <div>
                             <span className="font-medium flex items-center gap-2 mb-2"><CarFront /> Required Vehicle:</span>
                             <div className="flex flex-wrap gap-2">

@@ -62,9 +62,9 @@ import { VolunteerForm } from '../../components/volunteer-form';
 import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
 import { AddPaymentForm } from '@/components/add-payment-form';
-import { useDoc, useFirestore } from '@/firebase';
-import { collection, deleteDoc, doc } from 'firebase/firestore';
-import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, deleteDoc, doc, Timestamp } from 'firebase/firestore';
+import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cases, activities } from '@/lib/data'; // Still needed for activity feed until that is migrated
 
 function VolunteerActivityTable({ activities }: { activities: Activity[] }) {
@@ -101,7 +101,7 @@ function VolunteerActivityTable({ activities }: { activities: Activity[] }) {
                         'Unknown Case'
                       )}
                     </TableCell>
-                    <TableCell>{activity.date}</TableCell>
+                    <TableCell>{new Date(activity.date as string).toLocaleDateString()}</TableCell>
                     <TableCell className="capitalize">
                       <div className="flex items-center gap-2">
                         {activity.type === 'volunteering' && <HeartHandshake className="h-4 w-4 text-primary" />}
@@ -131,7 +131,7 @@ function VolunteerPayments({ volunteer, onUpdatePayments }: { volunteer: Volunte
     const { toast } = useToast();
 
     const handlePaymentAdd = (newPaymentData: Omit<Payment, 'id'>) => {
-        const newPayment = { ...newPaymentData, id: `pay-${Date.now()}`, date: format(newPaymentData.date, 'yyyy-MM-dd') };
+        const newPayment = { ...newPaymentData, id: `pay-${Date.now()}`, date: Timestamp.fromDate(newPaymentData.date as Date) };
         const updatedPayments = [...(volunteer.payments || []), newPayment];
         onUpdatePayments(updatedPayments);
         toast({
@@ -148,6 +148,11 @@ function VolunteerPayments({ volunteer, onUpdatePayments }: { volunteer: Volunte
             description: 'The payment record has been removed.',
             variant: 'destructive'
         })
+    }
+
+    const formatDate = (date: string | Timestamp) => {
+        const dateObj = date instanceof Timestamp ? date.toDate() : new Date(date);
+        return format(dateObj, 'PPP');
     }
 
     const totalPaid = (volunteer.payments || []).reduce((sum, p) => sum + p.amount, 0);
@@ -186,7 +191,7 @@ function VolunteerPayments({ volunteer, onUpdatePayments }: { volunteer: Volunte
                         <TableBody>
                         {volunteer.payments?.map((payment) => (
                             <TableRow key={payment.id}>
-                                <TableCell>{format(new Date(payment.date), 'PPP')}</TableCell>
+                                <TableCell>{formatDate(payment.date)}</TableCell>
                                 <TableCell>${payment.amount.toFixed(2)}</TableCell>
                                 <TableCell>{payment.notes}</TableCell>
                                 <TableCell className='text-right'>
@@ -198,7 +203,7 @@ function VolunteerPayments({ volunteer, onUpdatePayments }: { volunteer: Volunte
                                         <AlertDialogHeader>
                                             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                                             <AlertDialogDescription>
-                                                This will permanently delete this payment record of ${payment.amount.toFixed(2)} made on {format(new Date(payment.date), 'PPP')}. This action cannot be undone.
+                                                This will permanently delete this payment record of ${payment.amount.toFixed(2)} made on {formatDate(payment.date)}. This action cannot be undone.
                                             </AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
@@ -227,19 +232,18 @@ export function VolunteerClientPage({ initialVolunteerData }: { initialVolunteer
   const { toast } = useToast();
   const firestore = useFirestore();
   
-  const { data: volunteer, isLoading } = useDoc<Volunteer>(doc(firestore, 'volunteers', initialVolunteerData.id));
+  const volunteerDocRef = useMemoFirebase(() => doc(firestore, 'volunteers', initialVolunteerData.id), [firestore, initialVolunteerData.id]);
+  const { data, isLoading } = useDoc<Volunteer>(volunteerDocRef);
+  const volunteer = data || initialVolunteerData;
 
   const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
 
-  if (isLoading) {
+  if (isLoading && !volunteer) {
     return <div>Loading...</div>;
   }
 
-  if (!volunteer) {
-    notFound();
-  }
-
-  const handleUpdate = (updatedData: Omit<Volunteer, 'id'>) => {
+  const handleUpdate = (updatedData: Partial<Omit<Volunteer, 'id'>>) => {
+    if (!volunteer) return;
     const docRef = doc(firestore, 'volunteers', volunteer.id);
     updateDocumentNonBlocking(docRef, updatedData);
     toast({
@@ -249,7 +253,8 @@ export function VolunteerClientPage({ initialVolunteerData }: { initialVolunteer
   };
 
   const handleDelete = async () => {
-    await deleteDoc(doc(firestore, 'volunteers', volunteer.id));
+    if (!volunteer) return;
+    deleteDocumentNonBlocking(doc(firestore, 'volunteers', volunteer.id));
     toast({
         title: 'Volunteer Deleted',
         description: `${volunteer.name}'s profile has been removed from the directory.`,
@@ -259,13 +264,14 @@ export function VolunteerClientPage({ initialVolunteerData }: { initialVolunteer
   };
 
   const handleUpdatePayments = (newPayments: Payment[]) => {
+    if (!volunteer) return;
     const docRef = doc(firestore, 'volunteers', volunteer.id);
     updateDocumentNonBlocking(docRef, { payments: newPayments });
   }
 
   const volunteerActivities = activities
     .filter((a) => a.actorId === volunteer.id)
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    .sort((a, b) => new Date(b.date as string).getTime() - new Date(a.date as string).getTime());
 
   return (
     <div className="flex flex-col gap-8">
@@ -288,7 +294,7 @@ export function VolunteerClientPage({ initialVolunteerData }: { initialVolunteer
                 <VolunteerForm
                     isEditMode={true}
                     initialData={volunteer}
-                    onFormSubmit={handleUpdate}
+                    onFormSubmit={(values) => handleUpdate(values as Partial<Omit<Volunteer, 'id'>>)}
                     setOpen={setIsEditModalOpen}
                 />
             </DialogContent>

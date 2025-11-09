@@ -31,9 +31,10 @@ import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { AddPaymentForm } from '@/components/add-payment-form';
 import { format } from 'date-fns';
-import { useDoc, useFirestore, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
-import { doc, deleteDoc } from 'firebase/firestore';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc, deleteDoc, Timestamp } from 'firebase/firestore';
 import { cases, activities } from '@/lib/data'; // Still needed for activity feed until that is migrated
+import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 function DriverActivityTable({ activities }: { activities: Activity[] }) {
   return (
@@ -93,7 +94,7 @@ function DriverPayments({ driver, onUpdatePayments }: { driver: Driver, onUpdate
     const { toast } = useToast();
 
     const handlePaymentAdd = (newPaymentData: Omit<Payment, 'id'>) => {
-        const newPayment = { ...newPaymentData, id: `pay-${Date.now()}`, date: format(newPaymentData.date, 'yyyy-MM-dd') };
+        const newPayment = { ...newPaymentData, id: `pay-${Date.now()}`, date: Timestamp.fromDate(newPaymentData.date as Date) };
         const updatedPayments = [...(driver.payments || []), newPayment];
         onUpdatePayments(updatedPayments);
         toast({
@@ -110,6 +111,11 @@ function DriverPayments({ driver, onUpdatePayments }: { driver: Driver, onUpdate
             description: 'The payment record has been removed.',
             variant: 'destructive'
         })
+    }
+    
+    const formatDate = (date: string | Timestamp) => {
+        const dateObj = date instanceof Timestamp ? date.toDate() : new Date(date);
+        return format(dateObj, 'PPP');
     }
 
     const totalPaid = (driver.payments || []).reduce((sum, p) => sum + p.amount, 0);
@@ -148,7 +154,7 @@ function DriverPayments({ driver, onUpdatePayments }: { driver: Driver, onUpdate
                         <TableBody>
                         {driver.payments?.map((payment) => (
                             <TableRow key={payment.id}>
-                                <TableCell>{format(new Date(payment.date.toString()), 'PPP')}</TableCell>
+                                <TableCell>{formatDate(payment.date)}</TableCell>
                                 <TableCell>${payment.amount.toFixed(2)}</TableCell>
                                 <TableCell>{payment.notes}</TableCell>
                                 <TableCell className='text-right'>
@@ -160,7 +166,7 @@ function DriverPayments({ driver, onUpdatePayments }: { driver: Driver, onUpdate
                                         <AlertDialogHeader>
                                             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                                             <AlertDialogDescription>
-                                                This will permanently delete this payment record of ${payment.amount.toFixed(2)} made on {format(new Date(payment.date.toString()), 'PPP')}. This action cannot be undone.
+                                                This will permanently delete this payment record of ${payment.amount.toFixed(2)} made on {formatDate(payment.date)}. This action cannot be undone.
                                             </AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
@@ -190,19 +196,15 @@ export function DriverClientPage({ initialDriverData }: { initialDriverData: Dri
   const firestore = useFirestore();
 
   const driverDocRef = useMemoFirebase(() => doc(firestore, 'drivers', initialDriverData.id), [firestore, initialDriverData.id]);
-  const { data: driver, isLoading } = useDoc<Driver>(driverDocRef);
-
+  const { data, isLoading } = useDoc<Driver>(driverDocRef);
+  const driver = data || initialDriverData;
   const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
 
-  if (isLoading) {
+  if (isLoading && !driver) {
     return <div>Loading...</div>;
   }
 
-  if (!driver) {
-    notFound();
-  }
-
-  const handleUpdate = (updatedData: Omit<Driver, 'id'>) => {
+  const handleUpdate = (updatedData: Partial<Omit<Driver, 'id'>>) => {
     if (!driver) return;
     const docRef = doc(firestore, 'drivers', driver.id);
     updateDocumentNonBlocking(docRef, updatedData);
@@ -214,7 +216,7 @@ export function DriverClientPage({ initialDriverData }: { initialDriverData: Dri
 
   const handleDelete = async () => {
     if (!driver) return;
-    await deleteDoc(doc(firestore, 'drivers', driver.id));
+    deleteDocumentNonBlocking(doc(firestore, 'drivers', driver.id));
     toast({
         title: 'Driver Deleted',
         description: `${driver.name}'s profile has been removed from the directory.`,
@@ -254,7 +256,7 @@ export function DriverClientPage({ initialDriverData }: { initialDriverData: Dri
                 <DriverForm
                     isEditMode={true}
                     initialData={driver}
-                    onFormSubmit={handleUpdate}
+                    onFormSubmit={(values) => handleUpdate(values as Partial<Omit<Driver, 'id'>>)}
                     setOpen={setIsEditModalOpen}
                 />
             </DialogContent>
@@ -361,5 +363,3 @@ export function DriverClientPage({ initialDriverData }: { initialDriverData: Dri
     </div>
   );
 }
-
-    
