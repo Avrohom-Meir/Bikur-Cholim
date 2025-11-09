@@ -14,6 +14,7 @@ import {
   LogIn,
   UserPlus,
   Rocket,
+  FlaskConical,
 } from 'lucide-react';
 import { useAuth, useUser } from '@/firebase';
 import {
@@ -172,6 +173,18 @@ export function AppSidebar() {
                             <Link href="/seed">
                                 <Rocket />
                                 <span>Seed Data</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            asChild
+                            isActive={pathname.startsWith('/sms-test')}
+                            tooltip={{ children: 'SMS Test' }}
+                        >
+                            <Link href="/sms-test">
+                                <FlaskConical />
+                                <span>SMS Test</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
