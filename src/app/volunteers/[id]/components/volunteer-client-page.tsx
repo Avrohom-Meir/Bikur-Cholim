@@ -317,95 +317,95 @@ export function VolunteerClientPage({ initialVolunteerData }: { initialVolunteer
             </AlertDialogContent>
         </AlertDialog>
       </PageHeader>
-      <main className="grid gap-6 px-6 lg:grid-cols-5">
-        <div className="space-y-6 lg:col-span-2 xl:col-span-1">
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex flex-col items-center space-y-4">
-                <Avatar className="h-24 w-24 border-2 border-primary">
-                  <AvatarImage src={volunteer.avatarUrl} alt={volunteer.name} />
-                  <AvatarFallback>{volunteer.name.charAt(0)}</AvatarFallback>
-                </Avatar>
-                <div className="text-center">
-                  <h2 className="text-2xl font-bold">{volunteer.name}</h2>
-                  <p className="text-muted-foreground">{volunteer.phone}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Volunteer Details</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 text-sm">
-              <div className="flex items-start">
-                <MapPin className="mr-3 mt-1 h-4 w-4 text-muted-foreground" />
-                <div>
-                  <span className="font-medium">Primary Location:</span> {volunteer.location}
-                </div>
-              </div>
-               <div className="flex items-start">
-                <Globe className="mr-3 mt-1 h-4 w-4 text-muted-foreground" />
-                <div>
-                  <span className="font-medium">Operating Areas:</span> {volunteer.operatingAreas.join(', ')}
-                </div>
-              </div>
-              <div className="flex items-start">
-                <Sparkles className="mr-3 mt-1 h-4 w-4 text-muted-foreground" />
-                <div>
-                  <span className="font-medium">Skills:</span> {volunteer.skills}
-                </div>
-              </div>
-              <div className="flex items-start">
-                <Clock className="mr-3 mt-1 h-4 w-4 text-muted-foreground" />
-                <div>
-                  <span className="font-medium">Availability:</span>{' '}
-                  {volunteer.availability}
-                </div>
-              </div>
-              <Separator />
-              <div>
-                <span className="font-medium flex items-center mb-2">
-                    <HeartHandshake className="mr-3 h-4 w-4 text-muted-foreground" />
-                    Preferred Help Types
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {volunteer.helpTypes.map((type) => (
-                    <Badge
-                      variant="secondary"
-                      key={type}
-                      className="flex items-center gap-2"
-                    >
-                      <HelpTypeIcon type={type} className="h-4 w-4" />
-                      {type}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-              {volunteer.qualifications && volunteer.qualifications.length > 0 && (
-                <div>
-                    <span className="font-medium flex items-center mb-2">
-                        <Briefcase className="mr-3 h-4 w-4 text-muted-foreground" />
-                        Qualifications
-                    </span>
-                    <div className="flex flex-wrap gap-2">
-                    {volunteer.qualifications.map((qual) => (
-                        <Badge
-                        variant="outline"
-                        key={qual}
-                        >
-                        {qual}
-                        </Badge>
-                    ))}
+      <main className="grid gap-6 px-6 lg:grid-cols-3">
+        <div className="lg:col-span-3 space-y-6">
+            <div className="grid gap-6 md:grid-cols-3">
+                <Card className="md:col-span-1">
+                    <CardContent className="pt-6">
+                    <div className="flex flex-col items-center space-y-4">
+                        <Avatar className="h-24 w-24 border-2 border-primary">
+                        <AvatarImage src={volunteer.avatarUrl} alt={volunteer.name} />
+                        <AvatarFallback>{volunteer.name.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <div className="text-center">
+                        <h2 className="text-2xl font-bold">{volunteer.name}</h2>
+                        <p className="text-muted-foreground">{volunteer.phone}</p>
+                        </div>
                     </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-        <div className="space-y-6 lg:col-span-3 xl:col-span-4">
-          <VolunteerPayments volunteer={volunteer} onUpdatePayments={handleUpdatePayments} />
-          <VolunteerActivityTable activities={volunteerActivities} />
+                    </CardContent>
+                </Card>
+                <Card className="md:col-span-2">
+                    <CardHeader>
+                    <CardTitle>Volunteer Details</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4 text-sm">
+                    <div className="flex items-start">
+                        <MapPin className="mr-3 mt-1 h-4 w-4 text-muted-foreground" />
+                        <div>
+                        <span className="font-medium">Primary Location:</span> {volunteer.location}
+                        </div>
+                    </div>
+                    <div className="flex items-start">
+                        <Globe className="mr-3 mt-1 h-4 w-4 text-muted-foreground" />
+                        <div>
+                        <span className="font-medium">Operating Areas:</span> {volunteer.operatingAreas.join(', ')}
+                        </div>
+                    </div>
+                    <div className="flex items-start">
+                        <Sparkles className="mr-3 mt-1 h-4 w-4 text-muted-foreground" />
+                        <div>
+                        <span className="font-medium">Skills:</span> {volunteer.skills}
+                        </div>
+                    </div>
+                    <div className="flex items-start">
+                        <Clock className="mr-3 mt-1 h-4 w-4 text-muted-foreground" />
+                        <div>
+                        <span className="font-medium">Availability:</span>{' '}
+                        {volunteer.availability}
+                        </div>
+                    </div>
+                    <Separator />
+                    <div>
+                        <span className="font-medium flex items-center mb-2">
+                            <HeartHandshake className="mr-3 h-4 w-4 text-muted-foreground" />
+                            Preferred Help Types
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                        {volunteer.helpTypes.map((type) => (
+                            <Badge
+                            variant="secondary"
+                            key={type}
+                            className="flex items-center gap-1.5"
+                            >
+                            <HelpTypeIcon type={type} className="h-3 w-3" />
+                            {type}
+                            </Badge>
+                        ))}
+                        </div>
+                    </div>
+                    {volunteer.qualifications && volunteer.qualifications.length > 0 && (
+                        <div>
+                            <span className="font-medium flex items-center mb-2">
+                                <Briefcase className="mr-3 h-4 w-4 text-muted-foreground" />
+                                Qualifications
+                            </span>
+                            <div className="flex flex-wrap gap-2">
+                            {volunteer.qualifications.map((qual) => (
+                                <Badge
+                                variant="outline"
+                                key={qual}
+                                >
+                                {qual}
+                                </Badge>
+                            ))}
+                            </div>
+                        </div>
+                    )}
+                    </CardContent>
+                </Card>
+            </div>
+            <VolunteerPayments volunteer={volunteer} onUpdatePayments={handleUpdatePayments} />
+            <VolunteerActivityTable activities={volunteerActivities} />
         </div>
       </main>
     </div>
