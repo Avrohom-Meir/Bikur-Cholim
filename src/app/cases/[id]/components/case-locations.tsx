@@ -12,7 +12,7 @@ import {
   PlusCircle,
   Building,
   School,
-  StarOfDavid,
+  Star,
   Stethoscope,
 } from 'lucide-react';
 import { Case, CaseLocation, LocationType } from '@/lib/types';
@@ -33,7 +33,7 @@ function LocationCard({ location }: { location: CaseLocation }) {
       case 'School':
         return <School className="h-5 w-5" />;
       case 'Synagogue':
-        return <StarOfDavid className="h-5 w-5" />;
+        return <Star className="h-5 w-5" />;
       default:
         return <Building className="h-5 w-5" />;
     }
