@@ -111,171 +111,176 @@ export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onFormSubmit)} className="space-y-6">
-        <FormField
-          control={form.control}
-          name="title"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Task Title</FormLabel>
-              <FormControl>
-                <Input placeholder="e.g., Evening Help for the Family" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="date"
-          render={({ field }) => (
-            <FormItem className="flex flex-col">
-              <FormLabel>Date</FormLabel>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <FormControl>
-                    <Button
-                      variant={"outline"}
-                      className={cn(
-                        "w-[240px] pl-3 text-left font-normal",
-                        !field.value && "text-muted-foreground"
-                      )}
-                    >
-                      {field.value ? (
-                        format(field.value, "PPP")
-                      ) : (
-                        <span>Pick a date</span>
-                      )}
-                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                    </Button>
-                  </FormControl>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={field.value}
-                    onSelect={field.onChange}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <Separator />
-
-        <FormField
-          control={form.control}
-          name="stages"
-          render={() => (
-            <FormItem>
-              <div>
-                <FormLabel className="text-base">Task Stages</FormLabel>
-                <FormDescription>
-                  Select all the stages required for this task. An assignment card will appear for each.
-                </FormDescription>
-              </div>
-              <div className="grid grid-cols-2 gap-4 pt-2 md:grid-cols-3">
-                {taskTypes.map((item) => (
-                  <FormField
-                    key={item}
-                    control={form.control}
-                    name="stages"
-                    render={({ field }) => (
-                      <FormItem
-                        key={item}
-                        className="flex flex-row items-start space-x-3 space-y-0"
-                      >
+      <form onSubmit={form.handleSubmit(onFormSubmit)}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-4">
+            <div className="space-y-6">
+                <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Task Title</FormLabel>
+                    <FormControl>
+                        <Input placeholder="e.g., Evening Help for the Family" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+                <FormField
+                control={form.control}
+                name="date"
+                render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                    <FormLabel>Date</FormLabel>
+                    <Popover>
+                        <PopoverTrigger asChild>
                         <FormControl>
-                          <Checkbox
-                            checked={field.value?.includes(item)}
-                            onCheckedChange={(checked) => {
-                              const updatedStages = checked
-                                ? [...field.value, item]
-                                : field.value?.filter((value) => value !== item);
-                              field.onChange(updatedStages);
-                            }}
-                          />
+                            <Button
+                            variant={"outline"}
+                            className={cn(
+                                "w-[240px] pl-3 text-left font-normal",
+                                !field.value && "text-muted-foreground"
+                            )}
+                            >
+                            {field.value ? (
+                                format(field.value, "PPP")
+                            ) : (
+                                <span>Pick a date</span>
+                            )}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
                         </FormControl>
-                        <FormLabel className="font-normal">{item}</FormLabel>
-                      </FormItem>
-                    )}
-                  />
-                ))}
-              </div>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            initialFocus
+                        />
+                        </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
 
-        {selectedStages.length > 0 && <Separator />}
+                <Separator />
 
-        <div className="space-y-4 max-h-[30vh] overflow-y-auto pr-2">
-            {selectedStages.map((stage) => {
-              const assignmentIndex = form.getValues('assignments').findIndex(a => a.type === stage);
-              if (assignmentIndex === -1) return null;
-
-              return (
-                <Card key={stage}>
-                    <CardHeader className="p-4">
-                        <CardTitle className="text-base">{stage}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="p-4 pt-0 space-y-4">
-                        <div className="grid grid-cols-2 gap-4">
-                             <FormField
-                                control={form.control}
-                                name={`assignments.${assignmentIndex}.startTime`}
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Start Time</FormLabel>
-                                        <FormControl>
-                                            <Input type="time" {...field} />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name={`assignments.${assignmentIndex}.endTime`}
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>End Time</FormLabel>
-                                        <FormControl>
-                                            <Input type="time" {...field} />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                        </div>
+                <FormField
+                control={form.control}
+                name="stages"
+                render={() => (
+                    <FormItem>
+                    <div>
+                        <FormLabel className="text-base">Task Stages</FormLabel>
+                        <FormDescription>
+                        Select all the stages required for this task.
+                        </FormDescription>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4 pt-2">
+                        {taskTypes.map((item) => (
                         <FormField
+                            key={item}
                             control={form.control}
-                            name={`assignments.${assignmentIndex}.assignedTo`}
+                            name="stages"
                             render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Assign To</FormLabel>
-                                    <FormControl>
-                                        <MultiSelect
-                                            options={allPersonnel}
-                                            selected={field.value || []}
-                                            onChange={field.onChange}
-                                            placeholder='Select volunteers or drivers...'
-                                        />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
+                            <FormItem
+                                key={item}
+                                className="flex flex-row items-start space-x-3 space-y-0"
+                            >
+                                <FormControl>
+                                <Checkbox
+                                    checked={field.value?.includes(item)}
+                                    onCheckedChange={(checked) => {
+                                    const updatedStages = checked
+                                        ? [...field.value, item]
+                                        : field.value?.filter((value) => value !== item);
+                                    field.onChange(updatedStages);
+                                    }}
+                                />
+                                </FormControl>
+                                <FormLabel className="font-normal">{item}</FormLabel>
+                            </FormItem>
                             )}
                         />
-                    </CardContent>
-                </Card>
-              )
-            })}
+                        ))}
+                    </div>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+            </div>
+            <div className="space-y-4 max-h-[55vh] overflow-y-auto pr-2 bg-secondary/30 p-4 rounded-lg border">
+                {selectedStages.length > 0 ? selectedStages.map((stage) => {
+                const assignmentIndex = form.getValues('assignments').findIndex(a => a.type === stage);
+                if (assignmentIndex === -1) return null;
+
+                return (
+                    <Card key={stage}>
+                        <CardHeader className="p-4">
+                            <CardTitle className="text-base">{stage}</CardTitle>
+                        </CardHeader>
+                        <CardContent className="p-4 pt-0 space-y-4">
+                            <div className="grid grid-cols-2 gap-4">
+                                <FormField
+                                    control={form.control}
+                                    name={`assignments.${assignmentIndex}.startTime`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Start Time</FormLabel>
+                                            <FormControl>
+                                                <Input type="time" {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={form.control}
+                                    name={`assignments.${assignmentIndex}.endTime`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>End Time</FormLabel>
+                                            <FormControl>
+                                                <Input type="time" {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            </div>
+                            <FormField
+                                control={form.control}
+                                name={`assignments.${assignmentIndex}.assignedTo`}
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Assign To</FormLabel>
+                                        <FormControl>
+                                            <MultiSelect
+                                                options={allPersonnel}
+                                                selected={field.value || []}
+                                                onChange={field.onChange}
+                                                placeholder='Select volunteers or drivers...'
+                                            />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        </CardContent>
+                    </Card>
+                )
+                }) : (
+                    <div className="flex items-center justify-center h-full text-sm text-muted-foreground">
+                        <p>Select a task stage to begin assigning personnel.</p>
+                    </div>
+                )}
+            </div>
         </div>
         
-        <div className="flex justify-end gap-2 pt-4">
+        <div className="flex justify-end gap-2 pt-4 border-t">
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
             Cancel
           </Button>
