@@ -45,7 +45,7 @@ export type MobilityNeedType = typeof mobilityNeedTypes[number];
 export const requiredVehicleTypes = ['Wheelchair Accessible Van', 'Car with Child Seat', 'Standard Car'] as const;
 export type RequiredVehicleType = typeof requiredVehicleTypes[number];
 
-export const qualificationTypes = ['First Aid', 'CPR Certified', 'Nurse', 'Social Worker', 'Psychologist', 'Special Needs Care', 'Palliative Care'] as const;
+export const qualificationTypes = ['First Aid', 'CPR Certified', 'Nurse', 'Social Worker', 'Psychologist', 'Special Needs Care', 'Palliative Care', 'Defensive Driving Course', 'Wheelchair Assistance'] as const;
 export type QualificationType = typeof qualificationTypes[number];
 
 export type TaskAssignment = {

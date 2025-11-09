@@ -1,6 +1,7 @@
 
 import type { Volunteer, Driver, Case, SmsResponse, Activity, CaseTask } from './types';
 import { PlaceHolderImages } from './placeholder-images';
+import { Timestamp } from 'firebase/firestore';
 
 const getAvatar = (seed: string) => PlaceHolderImages.find(img => img.id === `avatar${seed}`)?.imageUrl || 'https://picsum.photos/seed/default/100/100';
 

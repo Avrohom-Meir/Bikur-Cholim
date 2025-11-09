@@ -31,7 +31,7 @@ import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { AddPaymentForm } from '@/components/add-payment-form';
 import { format } from 'date-fns';
-import { useDoc, useFirestore, updateDocumentNonBlocking } from '@/firebase';
+import { useDoc, useFirestore, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
 import { doc, deleteDoc } from 'firebase/firestore';
 import { cases, activities } from '@/lib/data'; // Still needed for activity feed until that is migrated
 
@@ -68,7 +68,7 @@ function DriverActivityTable({ activities }: { activities: Activity[] }) {
                         'Unknown Case'
                       )}
                     </TableCell>
-                    <TableCell>{activity.date.toString()}</TableCell>
+                    <TableCell>{new Date(activity.date as string).toLocaleDateString()}</TableCell>
                     <TableCell>{activity.details}</TableCell>
                   </TableRow>
                 );
@@ -189,7 +189,8 @@ export function DriverClientPage({ initialDriverData }: { initialDriverData: Dri
   const { toast } = useToast();
   const firestore = useFirestore();
 
-  const { data: driver, isLoading } = useDoc<Driver>(doc(firestore, 'drivers', initialDriverData.id));
+  const driverDocRef = useMemoFirebase(() => doc(firestore, 'drivers', initialDriverData.id), [firestore, initialDriverData.id]);
+  const { data: driver, isLoading } = useDoc<Driver>(driverDocRef);
 
   const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
 
@@ -202,6 +203,7 @@ export function DriverClientPage({ initialDriverData }: { initialDriverData: Dri
   }
 
   const handleUpdate = (updatedData: Omit<Driver, 'id'>) => {
+    if (!driver) return;
     const docRef = doc(firestore, 'drivers', driver.id);
     updateDocumentNonBlocking(docRef, updatedData);
     toast({
@@ -211,6 +213,7 @@ export function DriverClientPage({ initialDriverData }: { initialDriverData: Dri
   };
 
   const handleDelete = async () => {
+    if (!driver) return;
     await deleteDoc(doc(firestore, 'drivers', driver.id));
     toast({
         title: 'Driver Deleted',
@@ -221,13 +224,14 @@ export function DriverClientPage({ initialDriverData }: { initialDriverData: Dri
   };
 
   const handleUpdatePayments = (newPayments: Payment[]) => {
+    if (!driver) return;
     const docRef = doc(firestore, 'drivers', driver.id);
     updateDocumentNonBlocking(docRef, { payments: newPayments });
   }
 
   const driverActivities = activities
     .filter((a) => a.actorId === driver.id && a.type === 'driving')
-    .sort((a, b) => new Date(b.date.toString()).getTime() - new Date(a.date.toString()).getTime());
+    .sort((a, b) => new Date(b.date as string).getTime() - new Date(a.date as string).getTime());
 
   return (
     <div className="flex flex-col gap-8">
@@ -325,7 +329,7 @@ export function DriverClientPage({ initialDriverData }: { initialDriverData: Dri
                   {driver.availability}
                 </div>
               </div>
-              {driver.qualifications.length > 0 && (
+              {driver.qualifications && driver.qualifications.length > 0 && (
                 <>
                     <Separator />
                     <div>
