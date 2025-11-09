@@ -140,13 +140,26 @@ export type Case = {
   expenses?: CaseExpense[];
 };
 
+export type SmsDispatch = {
+    id: string;
+    caseId: string;
+    taskId: string;
+    taskStage: string;
+    recipients: { id: string, name: string, phone: string, type: 'volunteer' | 'driver'}[];
+    message: string;
+    date: Timestamp;
+    status: 'Sent' | 'Completed' | 'Archived';
+}
+
 export type SmsResponse = {
   id: string;
+  dispatchId: string;
   caseId: string;
-  volunteerId: string;
-  response: 'Accepted' | 'Declined';
-  day: string;
-  helpType: HelpType;
+  taskId: string;
+  responderId: string; // volunteerId or driverId
+  responderType: 'volunteer' | 'driver';
+  response: 'Accepted' | 'Declined' | 'Pending';
+  date: Timestamp;
 };
 
 export type Activity = {

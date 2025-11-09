@@ -67,7 +67,6 @@ function PendingTaskCard({ dailyTask, onTaskUpdate }: { dailyTask: DailyTask; on
             </DialogTrigger>
             <TaskEditor 
                 task={task} 
-                caseTitle={dailyTask.caseInfo.title}
                 onTaskUpdate={(updatedValues) => onTaskUpdate({ ...task, ...updatedValues })}
                 setOpen={setIsOpen}
             />
@@ -102,7 +101,6 @@ function ArrangedTaskCard({ dailyTask, onTaskUpdate }: { dailyTask: DailyTask, o
             </DialogTrigger>
             <TaskEditor 
                 task={task} 
-                caseTitle={dailyTask.caseInfo.title}
                 onTaskUpdate={(updatedValues) => onTaskUpdate({ ...task, ...updatedValues })}
                 setOpen={setIsOpen}
             />

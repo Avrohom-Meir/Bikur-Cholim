@@ -17,12 +17,15 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Case, CaseTask, Driver, Volunteer } from '@/lib/types';
+import { Case, CaseTask, Driver, SmsDispatch, SmsResponse, Volunteer } from '@/lib/types';
 import { drivers, volunteers } from '@/lib/data';
 import { MultiSelect, MultiSelectOption } from './ui/multi-select';
 import { format } from 'date-fns';
-import { Timestamp } from 'firebase/firestore';
+import { Timestamp, collection } from 'firebase/firestore';
 import { Send } from 'lucide-react';
+import { useFirestore } from '@/firebase';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { cases } from '@/lib/data';
 
 const formSchema = z.object({
   recipients: z.array(z.string()).min(1, 'You must select at least one recipient.'),
@@ -32,7 +35,7 @@ const formSchema = z.object({
 type SendSmsFormProps = {
   task: CaseTask;
   stage: string;
-  caseTitle: string;
+  caseData: Case;
   setOpen: (open: boolean) => void;
 };
 
@@ -41,8 +44,9 @@ const isDriverTask = (taskType: string) => {
     return ['Transport', 'School Run'].includes(taskType);
 }
 
-export function SendSmsForm({ task, stage, caseTitle, setOpen }: SendSmsFormProps) {
+export function SendSmsForm({ task, stage, caseData, setOpen }: SendSmsFormProps) {
   const { toast } = useToast();
+  const firestore = useFirestore();
 
   const getTaskDate = () => {
     if (!task.date) return new Date();
@@ -51,7 +55,7 @@ export function SendSmsForm({ task, stage, caseTitle, setOpen }: SendSmsFormProp
 
   const generateDefaultMessage = () => {
     const taskDate = format(getTaskDate(), 'EEEE, MMMM do');
-    let message = `URGENT HELP NEEDED for case: "${caseTitle}" on ${taskDate}.\n\n`;
+    let message = `URGENT HELP NEEDED for case: "${caseData.title}" on ${taskDate}.\n\n`;
     message += `Task: ${stage}\n`;
 
     const assignment = task.assignments.find(a => a.type === stage);
@@ -63,18 +67,18 @@ export function SendSmsForm({ task, stage, caseTitle, setOpen }: SendSmsFormProp
         message += `\n`;
     }
     
-    message += `\nPlease reply "YES [Case ID]" or "NO [Case ID]" if you can help. Case ID: ${task.caseId.split('-')[1]}`;
+    message += `\nPlease reply "YES ${task.caseId.split('-')[0]}" or "NO ${task.caseId.split('-')[0]}" if you can help. Case ID for your reference: ${task.caseId}`;
     return message;
   }
 
   const [personnelOptions, setPersonnelOptions] = React.useState<MultiSelectOption[]>([]);
+  const [allPersonnel, setAllPersonnel] = React.useState<(Volunteer | Driver)[]>([]);
   
   React.useEffect(() => {
-    if (isDriverTask(stage)) {
-        setPersonnelOptions(drivers.map(d => ({ value: d.id, label: `${d.name} (${d.phone})` })));
-    } else {
-        setPersonnelOptions(volunteers.map(v => ({ value: v.id, label: `${v.name} (${v.phone})` })));
-    }
+    // This should be replaced with a firestore query in a real app
+    const personnel = isDriverTask(stage) ? drivers : volunteers;
+    setAllPersonnel(personnel as (Volunteer | Driver)[]);
+    setPersonnelOptions(personnel.map(p => ({ value: p.id, label: `${p.name} (${p.phone})` })));
   }, [stage]);
 
 
@@ -86,14 +90,46 @@ export function SendSmsForm({ task, stage, caseTitle, setOpen }: SendSmsFormProp
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    // In a real app, you would integrate with an SMS gateway API here.
-    // For now, we'll just log it and show a success message.
-    console.log('Simulating SMS Send:', values);
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    const selectedPersonnel = allPersonnel.filter(p => values.recipients.includes(p.id));
+    
+    const dispatchData: Omit<SmsDispatch, 'id'> = {
+        caseId: caseData.id,
+        taskId: task.id,
+        taskStage: stage,
+        recipients: selectedPersonnel.map(p => ({ 
+            id: p.id, 
+            name: p.name, 
+            phone: p.phone,
+            type: isDriverTask(stage) ? 'driver' : 'volunteer'
+        })),
+        message: values.message,
+        date: Timestamp.now(),
+        status: 'Sent',
+    }
+
+    const dispatchRef = await addDocumentNonBlocking(collection(firestore, 'dispatches'), dispatchData);
+    
+    if (dispatchRef) {
+        // Create pending responses for each recipient
+        const responseCollection = collection(firestore, 'responses');
+        for (const recipient of dispatchData.recipients) {
+            const responseData: Omit<SmsResponse, 'id'> = {
+                dispatchId: dispatchRef.id,
+                caseId: caseData.id,
+                taskId: task.id,
+                responderId: recipient.id,
+                responderType: recipient.type,
+                response: 'Pending',
+                date: Timestamp.now(),
+            };
+            await addDocumentNonBlocking(responseCollection, responseData);
+        }
+    }
     
     toast({
       title: 'SMS Dispatched!',
-      description: `Your request has been sent to ${values.recipients.length} person(s).`,
+      description: `Your request has been sent to ${values.recipients.length} person(s) and logged.`,
     });
     setOpen(false);
   }

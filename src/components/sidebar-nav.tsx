@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -56,8 +57,8 @@ const links = [
     icon: Car,
   },
   {
-    href: '/sms-responses',
-    label: 'SMS Responses',
+    href: '/sms-log',
+    label: 'SMS Log',
     icon: MessageSquare,
   },
 ];

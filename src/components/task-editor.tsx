@@ -5,43 +5,34 @@ import {
     DialogHeader,
     DialogTitle,
     DialogDescription,
-    DialogClose,
     DialogContent,
     Dialog,
 } from '@/components/ui/dialog';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
-import { Button } from '@/components/ui/button';
 import { AddTaskForm } from '@/app/cases/[id]/components/add-task-form';
-import type { CaseTask } from '@/lib/types';
-import { Pencil, Trash2, Send } from 'lucide-react';
+import type { Case, CaseTask } from '@/lib/types';
 import * as React from 'react';
 import { Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { SendSmsForm } from './send-sms-form';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 type TaskEditorProps = {
     task: CaseTask;
-    caseTitle: string;
     onTaskUpdate: (values: Partial<Omit<CaseTask, 'id' | 'caseId'>>) => void;
     onTaskDelete?: () => void;
     setOpen: (open: boolean) => void;
 }
 
-export function TaskEditor({ task, caseTitle, onTaskUpdate, onTaskDelete, setOpen }: TaskEditorProps) {
+export function TaskEditor({ task, onTaskUpdate, setOpen }: TaskEditorProps) {
     const { toast } = useToast();
     const [isSmsModalOpen, setIsSmsModalOpen] = React.useState(false);
     const [smsStage, setSmsStage] = React.useState<string | null>(null);
+    const firestore = useFirestore();
+
+    const caseDocRef = useMemoFirebase(() => doc(firestore, 'cases', task.caseId), [firestore, task.caseId]);
+    const { data: caseData } = useDoc<Case>(caseDocRef);
 
     const formatDate = (date: string | Timestamp | Date) => {
         const dateObj = date instanceof Timestamp ? date.toDate() : new Date(date);
@@ -57,17 +48,6 @@ export function TaskEditor({ task, caseTitle, onTaskUpdate, onTaskDelete, setOpe
         });
     }
 
-    const handleDelete = () => {
-        if (onTaskDelete) {
-            onTaskDelete();
-            toast({
-                title: 'Task Deleted',
-                description: `The task "${task.title}" has been removed.`,
-                variant: 'destructive',
-            });
-        }
-    }
-
     const openSmsDialog = (stageType: string) => {
         setSmsStage(stageType);
         setIsSmsModalOpen(true);
@@ -78,10 +58,12 @@ export function TaskEditor({ task, caseTitle, onTaskUpdate, onTaskDelete, setOpe
             <DialogContent className="max-w-3xl">
                 <DialogHeader>
                     <DialogTitle>Edit Task</DialogTitle>
-                    <DialogDescription>
-                        Editing task for case: &quot;{caseTitle}&quot;<br/>
-                        Scheduled for {formatDate(task.date)}
-                    </DialogDescription>
+                    {caseData && (
+                        <DialogDescription>
+                            Editing task for case: &quot;{caseData.title}&quot;<br/>
+                            Scheduled for {formatDate(task.date)}
+                        </DialogDescription>
+                    )}
                 </DialogHeader>
                 <AddTaskForm
                     caseId={task.caseId}
@@ -101,11 +83,11 @@ export function TaskEditor({ task, caseTitle, onTaskUpdate, onTaskDelete, setOpe
                             Send a request to volunteers or drivers for the &quot;{smsStage}&quot; stage of this task.
                         </DialogDescription>
                     </DialogHeader>
-                    {smsStage && (
+                    {smsStage && caseData && (
                          <SendSmsForm
                             task={task}
                             stage={smsStage}
-                            caseTitle={caseTitle}
+                            caseData={caseData}
                             setOpen={setIsSmsModalOpen}
                          />
                     )}

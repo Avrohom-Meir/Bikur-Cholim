@@ -1,5 +1,5 @@
 
-import type { Volunteer, Driver, Case, SmsResponse, Activity, CaseTask } from './types';
+import type { Volunteer, Driver, Case, Activity, CaseTask, SmsDispatch, SmsResponse } from './types';
 import { PlaceHolderImages } from './placeholder-images';
 import { Timestamp } from 'firebase/firestore';
 
@@ -281,41 +281,6 @@ export const cases: Case[] = [
     specialRequirements: [],
     mobilityNeeds: [],
     requiredVehicle: [],
-  },
-];
-
-export const smsResponses: SmsResponse[] = [
-  {
-    id: 'sms-001',
-    caseId: 'case-001',
-    volunteerId: 'vol-003',
-    response: 'Accepted',
-    day: 'Tuesday',
-    helpType: 'Cooking',
-  },
-  {
-    id: 'sms-002',
-    caseId: 'case-001',
-    volunteerId: 'vol-001',
-    response: 'Declined',
-    day: 'Wednesday',
-    helpType: 'Cooking',
-  },
-  {
-    id: 'sms-003',
-    caseId: 'case-003',
-    volunteerId: 'vol-001',
-    response: 'Accepted',
-    day: 'Wednesday',
-    helpType: 'Hospital Visits',
-  },
-  {
-    id: 'sms-004',
-    caseId: 'case-003',
-    volunteerId: 'vol-006',
-    response: 'Accepted',
-    day: 'Friday',
-    helpType: 'Hospital Visits',
   },
 ];
 
