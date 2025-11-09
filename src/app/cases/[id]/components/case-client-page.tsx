@@ -86,21 +86,20 @@ function ActorProfile({ actorId }: { actorId: string }) {
 
 
 function CaseActivityTable({ caseData }: { caseData: Case }) {
-    const [generatedActivities, setGeneratedActivities] = React.useState<Activity[]>([]);
+    const [generatedActivities, setGeneratedActivities] = React.useState<any[]>([]);
 
     React.useEffect(() => {
-        const newActivities: Activity[] = [];
+        const newActivities: any[] = [];
         (caseData.tasks || []).forEach(task => {
             const taskDate = task.date instanceof Timestamp ? task.date : Timestamp.fromDate(new Date(task.date as string));
             task.assignments.forEach(assignment => {
                 assignment.assignedTo.forEach(assigneeId => {
-                    const isDriverTask = ['Transport', 'School Run'].includes(assignment.type);
                     newActivities.push({
                         id: `${task.id}-${assignment.type}-${assigneeId}`,
                         caseId: caseData.id,
                         actorId: assigneeId,
-                        type: isDriverTask ? 'driving' : 'volunteering',
-                        details: `Assigned to ${assignment.type} for '${task.title}'`,
+                        type: assignment.type, 
+                        details: `Assigned to task '${task.title}'`,
                         date: taskDate,
                     });
                 });
@@ -118,16 +117,6 @@ function CaseActivityTable({ caseData }: { caseData: Case }) {
 
     }, [caseData.tasks, caseData.id]);
     
-
-    const renderIcon = (type: Activity['type']) => {
-        switch (type) {
-            case 'volunteering': return <HeartHandshake className="h-5 w-5 text-primary" />;
-            case 'driving': return <Car className="h-5 w-5 text-blue-500" />;
-            case 'status_change': return <Pencil className="h-5 w-5 text-gray-500" />;
-            default: return null;
-        }
-    }
-
     const formatDate = (date: string | Timestamp) => {
       const dateObj = date instanceof Timestamp ? date.toDate() : new Date(date);
       return format(dateObj, 'PPP');
@@ -155,8 +144,8 @@ function CaseActivityTable({ caseData }: { caseData: Case }) {
                                 </TableCell>
                                 <TableCell>
                                     <div className='flex items-center gap-2'>
-                                        {renderIcon(act.type)}
-                                        <span className='capitalize'>{act.type.replace('_', ' ')}</span>
+                                        <HelpTypeIcon type={act.type} className="h-4 w-4 text-muted-foreground" />
+                                        <span className='capitalize'>{act.type}</span>
                                     </div>
                                 </TableCell>
                                 <TableCell>{act.details}</TableCell>
@@ -459,4 +448,5 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
   );
 }
 
+    
     
