@@ -1,17 +1,20 @@
+
+'use client';
 import { drivers, cases, activities } from '@/lib/data';
-import { notFound } from 'next/navigation';
+import { notFound, useRouter } from 'next/navigation';
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
+  CardDescription,
 } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import PageHeader from '@/components/page-header';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Car, Clock, MapPin } from 'lucide-react';
-import type { Activity } from '@/lib/types';
+import { ArrowLeft, Car, Clock, MapPin, Pencil, Trash2, Users, Briefcase, Globe, DollarSign, PlusCircle } from 'lucide-react';
+import type { Activity, Driver, Payment } from '@/lib/types';
 import {
   Table,
   TableBody,
@@ -20,6 +23,15 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import * as React from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { DriverForm } from '../components/driver-form';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
+import { AddPaymentForm } from '@/components/add-payment-form';
+import { format } from 'date-fns';
 
 function DriverActivityTable({ activities }: { activities: Activity[] }) {
   return (
@@ -73,12 +85,157 @@ function DriverActivityTable({ activities }: { activities: Activity[] }) {
   );
 }
 
+
+function DriverPayments({ driver, onUpdatePayments }: { driver: Driver, onUpdatePayments: (payments: Payment[]) => void }) {
+    const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
+    const { toast } = useToast();
+
+    const handlePaymentAdd = (newPaymentData: Omit<Payment, 'id'>) => {
+        const newPayment = { ...newPaymentData, id: `pay-${Date.now()}`, date: format(newPaymentData.date, 'yyyy-MM-dd') };
+        const updatedPayments = [...(driver.payments || []), newPayment];
+        onUpdatePayments(updatedPayments);
+        toast({
+            title: 'Payment Added',
+            description: `Payment of $${newPayment.amount} has been added for ${driver.name}.`,
+        });
+    };
+
+    const handlePaymentDelete = (paymentId: string) => {
+        const updatedPayments = (driver.payments || []).filter(p => p.id !== paymentId);
+        onUpdatePayments(updatedPayments);
+        toast({
+            title: 'Payment Deleted',
+            description: 'The payment record has been removed.',
+            variant: 'destructive'
+        })
+    }
+
+    const totalPaid = (driver.payments || []).reduce((sum, p) => sum + p.amount, 0);
+
+    return (
+        <Card>
+            <CardHeader className='flex-row items-center justify-between'>
+                <div className='space-y-1.5'>
+                    <CardTitle className='flex items-center gap-2'><DollarSign /> Payments</CardTitle>
+                    <CardDescription>Total Paid: ${totalPaid.toFixed(2)}</CardDescription>
+                </div>
+                <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
+                    <DialogTrigger asChild>
+                        <Button size="sm" variant="outline"><PlusCircle className="mr-2 h-4 w-4" /> Add Payment</Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Add New Payment</DialogTitle>
+                            <DialogDescription>Log a new payment for {driver.name}.</DialogDescription>
+                        </DialogHeader>
+                        <AddPaymentForm onPaymentAdd={handlePaymentAdd} setOpen={setIsAddModalOpen} />
+                    </DialogContent>
+                </Dialog>
+            </CardHeader>
+            <CardContent>
+                {(driver.payments || []).length > 0 ? (
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Date</TableHead>
+                                <TableHead>Amount</TableHead>
+                                <TableHead>Notes</TableHead>
+                                <TableHead className='text-right'>Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                        {driver.payments?.map((payment) => (
+                            <TableRow key={payment.id}>
+                                <TableCell>{format(new Date(payment.date), 'PPP')}</TableCell>
+                                <TableCell>${payment.amount.toFixed(2)}</TableCell>
+                                <TableCell>{payment.notes}</TableCell>
+                                <TableCell className='text-right'>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="ghost" size="icon"><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                This will permanently delete this payment record of ${payment.amount.toFixed(2)} made on {format(new Date(payment.date), 'PPP')}. This action cannot be undone.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => handlePaymentDelete(payment.id)}>
+                                                Delete
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                        </TableBody>
+                    </Table>
+                ) : (
+                     <p className="text-sm text-muted-foreground text-center py-8">No payments recorded yet.</p>
+                )}
+            </CardContent>
+        </Card>
+    )
+}
+
 export default function DriverDetailPage({ params }: { params: { id: string } }) {
+  const router = useRouter();
+  const { toast } = useToast();
   const { id } = params;
-  const driver = drivers.find((d) => d.id === id);
+
+  const [allDrivers, setAllDrivers] = React.useState(drivers);
+  const driver = allDrivers.find((d) => d.id === id);
+
+  const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
 
   if (!driver) {
-    notFound();
+     React.useEffect(() => {
+        const timer = setTimeout(() => {
+            if (!drivers.find((d) => d.id === id)) {
+                 notFound();
+            }
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [id]);
+
+    return (
+        <div className="flex h-96 items-center justify-center">
+            <p className="text-muted-foreground">Loading driver data...</p>
+        </div>
+    )
+  }
+
+  const handleUpdate = (updatedData: Omit<Driver, 'id'>) => {
+    const updatedDrivers = allDrivers.map(d => 
+        d.id === id ? { ...d, ...updatedData } : d
+    );
+    setAllDrivers(updatedDrivers);
+    toast({
+      title: 'Driver Updated',
+      description: `${updatedData.name}'s profile has been successfully updated.`,
+    });
+  };
+
+  const handleDelete = () => {
+    const updatedDrivers = allDrivers.filter(d => d.id !== id);
+    setAllDrivers(updatedDrivers);
+    toast({
+        title: 'Driver Deleted',
+        description: `${driver.name}'s profile has been removed from the directory.`,
+        variant: 'destructive',
+    });
+    router.push('/drivers');
+  };
+
+  const handleUpdatePayments = (newPayments: Payment[]) => {
+    const updatedDrivers = allDrivers.map(d => 
+        d.id === id ? { ...d, payments: newPayments } : d
+    );
+    setAllDrivers(updatedDrivers);
   }
 
   const driverActivities = activities
@@ -94,6 +251,40 @@ export default function DriverDetailPage({ params }: { params: { id: string } })
             Back to Drivers
           </Link>
         </Button>
+        <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+            <DialogTrigger asChild>
+                <Button><Pencil /> Edit Profile</Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>Edit Driver Profile</DialogTitle>
+                    <DialogDescription>Update the details for {driver.name}.</DialogDescription>
+                </DialogHeader>
+                <DriverForm
+                    isEditMode={true}
+                    initialData={driver}
+                    onFormSubmit={handleUpdate}
+                    setOpen={setIsEditModalOpen}
+                />
+            </DialogContent>
+        </Dialog>
+        <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <Button variant="destructive"><Trash2 /> Delete Profile</Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This action cannot be undone. This will permanently delete {driver.name}'s profile and remove them from the system.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
       </PageHeader>
       <main className="grid gap-6 px-6 md:grid-cols-3">
         <div className="space-y-6 md:col-span-1">
@@ -119,13 +310,25 @@ export default function DriverDetailPage({ params }: { params: { id: string } })
               <div className="flex items-start">
                 <MapPin className="mr-3 mt-1 h-4 w-4 text-muted-foreground" />
                 <div>
-                  <span className="font-medium">Location:</span> {driver.location}
+                  <span className="font-medium">Primary Location:</span> {driver.location}
+                </div>
+              </div>
+              <div className="flex items-start">
+                <Globe className="mr-3 mt-1 h-4 w-4 text-muted-foreground" />
+                <div>
+                  <span className="font-medium">Operating Areas:</span> {driver.operatingAreas.join(', ')}
                 </div>
               </div>
               <div className="flex items-start">
                 <Car className="mr-3 mt-1 h-4 w-4 text-muted-foreground" />
                 <div>
-                  <span className="font-medium">Vehicle:</span> {driver.carDetails}
+                  <span className="font-medium">Vehicle:</span> {driver.carModel}
+                </div>
+              </div>
+              <div className="flex items-start">
+                <Users className="mr-3 mt-1 h-4 w-4 text-muted-foreground" />
+                <div>
+                  <span className="font-medium">Capacity:</span> {driver.carCapacity} passengers
                 </div>
               </div>
               <div className="flex items-start">
@@ -135,10 +338,32 @@ export default function DriverDetailPage({ params }: { params: { id: string } })
                   {driver.availability}
                 </div>
               </div>
+              {driver.qualifications.length > 0 && (
+                <>
+                    <Separator />
+                    <div>
+                        <span className="font-medium flex items-center mb-2">
+                            <Briefcase className="mr-3 h-4 w-4 text-muted-foreground" />
+                            Qualifications
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                        {driver.qualifications.map((qual) => (
+                            <Badge
+                            variant="outline"
+                            key={qual}
+                            >
+                            {qual}
+                            </Badge>
+                        ))}
+                        </div>
+                    </div>
+                </>
+              )}
             </CardContent>
           </Card>
         </div>
         <div className="space-y-6 md:col-span-2">
+          <DriverPayments driver={driver} onUpdatePayments={handleUpdatePayments} />
           <DriverActivityTable activities={driverActivities} />
         </div>
       </main>

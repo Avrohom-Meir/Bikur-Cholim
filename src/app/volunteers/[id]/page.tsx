@@ -1,10 +1,14 @@
+
+'use client';
+
 import { volunteers, cases, activities } from '@/lib/data';
-import { notFound } from 'next/navigation';
+import { notFound, useRouter } from 'next/navigation';
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
+  CardDescription
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -17,8 +21,14 @@ import {
   HeartHandshake,
   MapPin,
   Sparkles,
+  Pencil,
+  Trash2,
+  PlusCircle,
+  DollarSign,
+  Briefcase,
+  Globe,
 } from 'lucide-react';
-import type { Activity } from '@/lib/types';
+import type { Activity, Volunteer, Payment } from '@/lib/types';
 import { HelpTypeIcon } from '@/components/icons';
 import {
   Table,
@@ -28,6 +38,31 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import * as React from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+  } from "@/components/ui/alert-dialog"
+import { useToast } from '@/hooks/use-toast';
+import { VolunteerForm } from '../components/volunteer-form';
+import { Separator } from '@/components/ui/separator';
+import { format } from 'date-fns';
+import { AddPaymentForm } from '@/components/add-payment-form';
 
 function VolunteerActivityTable({ activities }: { activities: Activity[] }) {
   return (
@@ -88,16 +123,161 @@ function VolunteerActivityTable({ activities }: { activities: Activity[] }) {
   );
 }
 
+function VolunteerPayments({ volunteer, onUpdatePayments }: { volunteer: Volunteer, onUpdatePayments: (payments: Payment[]) => void }) {
+    const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
+    const { toast } = useToast();
+
+    const handlePaymentAdd = (newPaymentData: Omit<Payment, 'id'>) => {
+        const newPayment = { ...newPaymentData, id: `pay-${Date.now()}`, date: format(newPaymentData.date, 'yyyy-MM-dd') };
+        const updatedPayments = [...(volunteer.payments || []), newPayment];
+        onUpdatePayments(updatedPayments);
+        toast({
+            title: 'Payment Added',
+            description: `Payment of $${newPayment.amount} has been added for ${volunteer.name}.`,
+        });
+    };
+
+    const handlePaymentDelete = (paymentId: string) => {
+        const updatedPayments = (volunteer.payments || []).filter(p => p.id !== paymentId);
+        onUpdatePayments(updatedPayments);
+        toast({
+            title: 'Payment Deleted',
+            description: 'The payment record has been removed.',
+            variant: 'destructive'
+        })
+    }
+
+    const totalPaid = (volunteer.payments || []).reduce((sum, p) => sum + p.amount, 0);
+
+    return (
+        <Card>
+            <CardHeader className='flex-row items-center justify-between'>
+                <div className='space-y-1.5'>
+                    <CardTitle className='flex items-center gap-2'><DollarSign /> Payments</CardTitle>
+                    <CardDescription>Total Paid: ${totalPaid.toFixed(2)}</CardDescription>
+                </div>
+                <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
+                    <DialogTrigger asChild>
+                        <Button size="sm" variant="outline"><PlusCircle className="mr-2 h-4 w-4" /> Add Payment</Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Add New Payment</DialogTitle>
+                            <DialogDescription>Log a new payment for {volunteer.name}.</DialogDescription>
+                        </DialogHeader>
+                        <AddPaymentForm onPaymentAdd={handlePaymentAdd} setOpen={setIsAddModalOpen} />
+                    </DialogContent>
+                </Dialog>
+            </CardHeader>
+            <CardContent>
+                {(volunteer.payments || []).length > 0 ? (
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Date</TableHead>
+                                <TableHead>Amount</TableHead>
+                                <TableHead>Notes</TableHead>
+                                <TableHead className='text-right'>Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                        {volunteer.payments?.map((payment) => (
+                            <TableRow key={payment.id}>
+                                <TableCell>{format(new Date(payment.date), 'PPP')}</TableCell>
+                                <TableCell>${payment.amount.toFixed(2)}</TableCell>
+                                <TableCell>{payment.notes}</TableCell>
+                                <TableCell className='text-right'>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="ghost" size="icon"><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                This will permanently delete this payment record of ${payment.amount.toFixed(2)} made on {format(new Date(payment.date), 'PPP')}. This action cannot be undone.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => handlePaymentDelete(payment.id)}>
+                                                Delete
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                        </TableBody>
+                    </Table>
+                ) : (
+                     <p className="text-sm text-muted-foreground text-center py-8">No payments recorded yet.</p>
+                )}
+            </CardContent>
+        </Card>
+    )
+}
+
 export default function VolunteerDetailPage({
   params,
 }: {
   params: { id: string };
 }) {
+  const router = useRouter();
+  const { toast } = useToast();
   const { id } = params;
-  const volunteer = volunteers.find((v) => v.id === id);
+
+  const [allVolunteers, setAllVolunteers] = React.useState(volunteers);
+  const volunteer = allVolunteers.find((v) => v.id === id);
+
+  const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
 
   if (!volunteer) {
-    notFound();
+    // Allow time for state to update if a volunteer was just deleted
+    React.useEffect(() => {
+        const timer = setTimeout(() => {
+            if (!volunteers.find((v) => v.id === id)) {
+                 notFound();
+            }
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [id]);
+
+    return (
+        <div className="flex h-96 items-center justify-center">
+            <p className="text-muted-foreground">Loading volunteer data...</p>
+        </div>
+    )
+  }
+
+  const handleUpdate = (updatedData: Omit<Volunteer, 'id'>) => {
+    const updatedVolunteers = allVolunteers.map(v => 
+        v.id === id ? { ...v, ...updatedData } : v
+    );
+    setAllVolunteers(updatedVolunteers);
+    toast({
+      title: 'Volunteer Updated',
+      description: `${updatedData.name}'s profile has been successfully updated.`,
+    });
+  };
+
+  const handleDelete = () => {
+    const updatedVolunteers = allVolunteers.filter(v => v.id !== id);
+    setAllVolunteers(updatedVolunteers);
+    toast({
+        title: 'Volunteer Deleted',
+        description: `${volunteer.name}'s profile has been removed from the directory.`,
+        variant: 'destructive',
+    });
+    router.push('/volunteers');
+  };
+
+  const handleUpdatePayments = (newPayments: Payment[]) => {
+    const updatedVolunteers = allVolunteers.map(v => 
+        v.id === id ? { ...v, payments: newPayments } : v
+    );
+    setAllVolunteers(updatedVolunteers);
   }
 
   const volunteerActivities = activities
@@ -113,6 +293,40 @@ export default function VolunteerDetailPage({
             Back to Volunteers
           </Link>
         </Button>
+        <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+            <DialogTrigger asChild>
+                <Button><Pencil /> Edit Profile</Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>Edit Volunteer Profile</DialogTitle>
+                    <DialogDescription>Update the details for {volunteer.name}.</DialogDescription>
+                </DialogHeader>
+                <VolunteerForm
+                    isEditMode={true}
+                    initialData={volunteer}
+                    onFormSubmit={handleUpdate}
+                    setOpen={setIsEditModalOpen}
+                />
+            </DialogContent>
+        </Dialog>
+        <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <Button variant="destructive"><Trash2 /> Delete Profile</Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This action cannot be undone. This will permanently delete {volunteer.name}'s profile and remove them from the system.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
       </PageHeader>
       <main className="grid gap-6 px-6 md:grid-cols-3">
         <div className="space-y-6 md:col-span-1">
@@ -138,7 +352,13 @@ export default function VolunteerDetailPage({
               <div className="flex items-start">
                 <MapPin className="mr-3 mt-1 h-4 w-4 text-muted-foreground" />
                 <div>
-                  <span className="font-medium">Location:</span> {volunteer.location}
+                  <span className="font-medium">Primary Location:</span> {volunteer.location}
+                </div>
+              </div>
+               <div className="flex items-start">
+                <Globe className="mr-3 mt-1 h-4 w-4 text-muted-foreground" />
+                <div>
+                  <span className="font-medium">Operating Areas:</span> {volunteer.operatingAreas.join(', ')}
                 </div>
               </div>
               <div className="flex items-start">
@@ -154,10 +374,11 @@ export default function VolunteerDetailPage({
                   {volunteer.availability}
                 </div>
               </div>
+              <Separator />
               <div>
                 <span className="font-medium flex items-center mb-2">
                     <HeartHandshake className="mr-3 h-4 w-4 text-muted-foreground" />
-                    Help Types
+                    Preferred Help Types
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {volunteer.helpTypes.map((type) => (
@@ -172,10 +393,29 @@ export default function VolunteerDetailPage({
                   ))}
                 </div>
               </div>
+              {volunteer.qualifications.length > 0 && (
+                <div>
+                    <span className="font-medium flex items-center mb-2">
+                        <Briefcase className="mr-3 h-4 w-4 text-muted-foreground" />
+                        Qualifications
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                    {volunteer.qualifications.map((qual) => (
+                        <Badge
+                        variant="outline"
+                        key={qual}
+                        >
+                        {qual}
+                        </Badge>
+                    ))}
+                    </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
         <div className="space-y-6 md:col-span-2">
+          <VolunteerPayments volunteer={volunteer} onUpdatePayments={handleUpdatePayments} />
           <VolunteerActivityTable activities={volunteerActivities} />
         </div>
       </main>

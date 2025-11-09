@@ -44,6 +44,9 @@ export type MobilityNeedType = typeof mobilityNeedTypes[number];
 export const requiredVehicleTypes = ['Wheelchair Accessible Van', 'Car with Child Seat', 'Standard Car'] as const;
 export type RequiredVehicleType = typeof requiredVehicleTypes[number];
 
+export const qualificationTypes = ['First Aid', 'CPR Certified', 'Nurse', 'Social Worker', 'Psychologist', 'Special Needs Care', 'Palliative Care'] as const;
+export type QualificationType = typeof qualificationTypes[number];
+
 export type TaskAssignment = {
     type: string;
     assignedTo: string[]; // volunteerId or driverId
@@ -59,6 +62,13 @@ export type CaseTask = {
   day?: DayOfWeek; // Kept for backwards compatibility
 };
 
+export type Payment = {
+    id: string;
+    date: string; // YYYY-MM-DD
+    amount: number;
+    notes: string;
+}
+
 export type Volunteer = {
   id: string;
   name: string;
@@ -66,19 +76,26 @@ export type Volunteer = {
   skills: string;
   availability: string;
   location: string;
+  operatingAreas: string[];
   helpTypes: HelpType[];
+  qualifications: QualificationType[];
   avatarUrl: string;
   phone: string;
+  payments?: Payment[];
 };
 
 export type Driver = {
   id: string;
   name: string;
   location: string;
+  operatingAreas: string[];
   phone: string;
-  carDetails: string;
+  carModel: string;
+  carCapacity: number;
+  qualifications: QualificationType[];
   availability: string;
   avatarUrl: string;
+  payments?: Payment[];
 };
 
 export type CaseLocation = {
