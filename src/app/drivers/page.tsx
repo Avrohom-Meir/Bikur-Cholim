@@ -18,7 +18,7 @@ export default function DriversPage() {
     const driverToAdd = { 
         ...newDriver, 
         payments: [], 
-        avatarUrl: newDriver.avatarUrl || `https://picsum.photos/seed/${Math.random()}/100/100` 
+        avatarUrl: newDriver.avatarUrl || `https://picsum.photos/seed/${newDriver.name}/100/100` 
     };
     
     addDocumentNonBlocking(collection(firestore, 'drivers'), driverToAdd);
