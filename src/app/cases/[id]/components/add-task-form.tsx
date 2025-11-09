@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,21 +21,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { daysOfWeek } from '@/lib/types';
+import { daysOfWeek, taskTypes, type TaskType } from '@/lib/types';
 import { drivers, volunteers } from '@/lib/data';
-import { PlusCircle, Trash2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { MultiSelect } from '@/components/ui/multi-select';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 const assignmentSchema = z.object({
   type: z.string().min(1, 'Stage title is required.'),
-  assignedTo: z.array(z.string()).min(1, 'At least one person must be assigned.'),
+  assignedTo: z.array(z.string()), // Can be empty
 });
 
 const formSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters.'),
   day: z.string().min(1, 'Please select a day.'),
-  assignments: z.array(assignmentSchema).min(1, 'At least one assignment stage is required.'),
+  stages: z.array(z.string()).refine((value) => value.some((item) => item), {
+    message: 'You have to select at least one task stage.',
+  }),
+  assignments: z.array(assignmentSchema),
 });
 
 type AddTaskFormProps = {
@@ -55,17 +59,31 @@ export function AddTaskForm({ caseId, onTaskAdd, setOpen }: AddTaskFormProps) {
     defaultValues: {
       title: '',
       day: '',
-      assignments: [{ type: '', assignedTo: [] }],
+      stages: [],
+      assignments: [],
     },
   });
 
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: 'assignments',
-  });
+  const selectedStages = form.watch('stages');
+
+  // Sync assignments with selected stages
+  React.useEffect(() => {
+    const currentAssignments = form.getValues('assignments') || [];
+    const newAssignments = selectedStages.map(stage => {
+        const existing = currentAssignments.find(a => a.type === stage);
+        return existing || { type: stage, assignedTo: [] };
+    });
+    form.setValue('assignments', newAssignments, { shouldValidate: true });
+  }, [selectedStages, form]);
+
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    onTaskAdd(values);
+    // Filter assignments to only include those for selected stages
+    const finalValues = {
+        ...values,
+        assignments: values.assignments.filter(a => values.stages.includes(a.type))
+    };
+    onTaskAdd(finalValues);
     setOpen(false);
   }
 
@@ -112,75 +130,88 @@ export function AddTaskForm({ caseId, onTaskAdd, setOpen }: AddTaskFormProps) {
 
         <Separator />
 
-        <div>
-            <h3 className="text-lg font-medium">Task Stages</h3>
-            <FormDescription>
-                Break the task into one or more stages, and assign people to each.
-            </FormDescription>
-        </div>
-
-        <div className="space-y-4">
-            {fields.map((field, index) => (
-                <div key={field.id} className="space-y-4 rounded-md border p-4 relative">
-                    <FormField
-                        control={form.control}
-                        name={`assignments.${index}.type`}
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Stage Title</FormLabel>
-                                <FormControl>
-                                    <Input placeholder="e.g., Cooking or Transport" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name={`assignments.${index}.assignedTo`}
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Assign To</FormLabel>
-                                <FormControl>
-                                    <MultiSelect
-                                        options={allPersonnel}
-                                        selected={field.value}
-                                        onChange={field.onChange}
-                                        placeholder='Select volunteers or drivers...'
-                                     />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-
-                    {fields.length > 1 && (
-                         <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
-                            onClick={() => remove(index)}
-                        >
-                            <Trash2 className="h-4 w-4" />
-                        </Button>
+        <FormField
+          control={form.control}
+          name="stages"
+          render={() => (
+            <FormItem>
+              <div>
+                <FormLabel className="text-base">Task Stages</FormLabel>
+                <FormDescription>
+                  Select all the stages required for this task. An assignment card will appear for each.
+                </FormDescription>
+              </div>
+              <div className="grid grid-cols-2 gap-4 pt-2 md:grid-cols-3">
+                {taskTypes.map((item) => (
+                  <FormField
+                    key={item}
+                    control={form.control}
+                    name="stages"
+                    render={({ field }) => (
+                      <FormItem
+                        key={item}
+                        className="flex flex-row items-start space-x-3 space-y-0"
+                      >
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value?.includes(item)}
+                            onCheckedChange={(checked) => {
+                              const updatedStages = checked
+                                ? [...field.value, item]
+                                : field.value?.filter((value) => value !== item);
+                              field.onChange(updatedStages);
+                            }}
+                          />
+                        </FormControl>
+                        <FormLabel className="font-normal">{item}</FormLabel>
+                      </FormItem>
                     )}
-                </div>
-            ))}
+                  />
+                ))}
+              </div>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {selectedStages.length > 0 && <Separator />}
+
+        <div className="space-y-4 max-h-[30vh] overflow-y-auto pr-2">
+            {selectedStages.map((stage, index) => {
+              // Find the corresponding index in the assignments array
+              const assignmentIndex = form.getValues('assignments').findIndex(a => a.type === stage);
+              if (assignmentIndex === -1) return null;
+
+              return (
+                <Card key={stage}>
+                    <CardHeader className="p-4">
+                        <CardTitle className="text-base">{stage}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-4 pt-0">
+                        <FormField
+                            control={form.control}
+                            name={`assignments.${assignmentIndex}.assignedTo`}
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Assign To</FormLabel>
+                                    <FormControl>
+                                        <MultiSelect
+                                            options={allPersonnel}
+                                            selected={field.value || []}
+                                            onChange={field.onChange}
+                                            placeholder='Select volunteers or drivers...'
+                                        />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </CardContent>
+                </Card>
+              )
+            })}
         </div>
-        <FormMessage>{form.formState.errors.assignments?.message}</FormMessage>
-
-
-        <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="mt-2"
-            onClick={() => append({ type: '', assignedTo: [] })}
-        >
-            <PlusCircle className="mr-2 h-4 w-4" /> Add Stage
-        </Button>
-
+        
         <div className="flex justify-end gap-2 pt-4">
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
             Cancel

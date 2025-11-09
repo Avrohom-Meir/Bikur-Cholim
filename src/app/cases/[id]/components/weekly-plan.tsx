@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -120,6 +119,9 @@ export function WeeklyPlan({ caseData: initialCaseData }: { caseData: Case }) {
         } else if (filledAssignments > 0) {
             status = 'Partially Arranged';
         }
+    } else {
+        // if no assignments are defined, it's open.
+        status = 'Open';
     }
 
     const newTask: CaseTask = {
