@@ -20,12 +20,16 @@ import {
   ArrowLeft,
   Car,
   HeartHandshake,
+  Pencil,
   User,
 } from 'lucide-react';
 import { Activity, Case, CaseLocation, CaseTask } from '@/lib/types';
 import { WeeklyPlan } from './weekly-plan';
 import * as React from 'react';
 import { CaseLocations } from './case-locations';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
+import { CaseEditForm } from './case-edit-form';
+import { useToast } from '@/hooks/use-toast';
 
 function ActivityItem({ activity }: { activity: Activity }) {
   const actor = volunteers.find((v) => v.id === activity.actorId) || drivers.find((d) => d.id === activity.actorId);
@@ -79,10 +83,11 @@ function ActivityItem({ activity }: { activity: Activity }) {
 
 export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
   const [caseData, setCaseData] = React.useState(initialCaseData);
+  const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
+  const { toast } = useToast();
+
 
   if (!caseData) {
-    // This should ideally not happen if initialCaseData is always provided.
-    // But as a fallback, we can render notFound().
     notFound();
   }
 
@@ -92,6 +97,14 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
 
   const handleUpdateTasks = (newTasks: CaseTask[]) => {
     setCaseData(prev => prev ? {...prev, tasks: newTasks} : prev);
+  }
+  
+  const handleUpdateCase = (updatedData: Partial<Case>) => {
+    setCaseData(prev => prev ? { ...prev, ...updatedData } : prev);
+    toast({
+        title: "Case Updated",
+        description: "The case details have been successfully updated."
+    });
   }
 
   const assignedVolunteer = caseData.assignedVolunteerId
@@ -109,9 +122,21 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
             Back to Cases
           </Link>
         </Button>
+        <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+            <DialogTrigger asChild>
+                <Button><Pencil className="mr-2 h-4 w-4" /> Edit Case</Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Edit Case Details</DialogTitle>
+                    <DialogDescription>Update the information for case {caseData.id}.</DialogDescription>
+                </DialogHeader>
+                <CaseEditForm caseData={caseData} onFormSubmit={handleUpdateCase} setOpen={setIsEditModalOpen} />
+            </DialogContent>
+        </Dialog>
       </PageHeader>
-      <main className="grid gap-6 px-6 md:grid-cols-3">
-        <div className="space-y-6 md:col-span-2">
+      <main className="grid gap-6 px-6 md:grid-cols-4">
+        <div className="space-y-6 md:col-span-3">
           <Card>
             <CardHeader>
               <CardTitle>{caseData.title}</CardTitle>
@@ -177,7 +202,7 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
           </Card>
 
         </div>
-        <div className="space-y-6">
+        <div className="space-y-6 md:col-span-1">
           {assignedVolunteer && (
             <Card>
               <CardHeader>

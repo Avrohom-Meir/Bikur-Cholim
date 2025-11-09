@@ -107,7 +107,7 @@ const caseTasks: CaseTask[] = [
     { 
         id: 'task-001', 
         caseId: 'case-001', 
-        day: 'Monday', 
+        date: '2024-08-19', 
         title: 'Dinner Prep & Delivery', 
         status: 'Arranged', 
         assignments: [
@@ -118,7 +118,7 @@ const caseTasks: CaseTask[] = [
     { 
         id: 'task-002', 
         caseId: 'case-001', 
-        day: 'Wednesday', 
+        date: '2024-08-21', 
         title: 'Dinner Prep & Delivery', 
         status: 'Partially Arranged', 
         assignments: [
@@ -129,7 +129,7 @@ const caseTasks: CaseTask[] = [
     { 
         id: 'task-003', 
         caseId: 'case-001', 
-        day: 'Friday', 
+        date: '2024-08-23', 
         title: 'Dinner Prep & Delivery', 
         status: 'Open', 
         assignments: [
@@ -140,7 +140,7 @@ const caseTasks: CaseTask[] = [
     { 
         id: 'task-004', 
         caseId: 'case-002', 
-        day: 'Tuesday', 
+        date: '2024-08-20', 
         title: 'Afternoon Childcare', 
         status: 'Arranged', 
         assignments: [
@@ -151,7 +151,7 @@ const caseTasks: CaseTask[] = [
     { 
         id: 'task-005', 
         caseId: 'case-002', 
-        day: 'Thursday', 
+        date: '2024-08-22', 
         title: 'Afternoon Childcare', 
         status: 'Partially Arranged', 
         assignments: [
@@ -162,7 +162,7 @@ const caseTasks: CaseTask[] = [
     { 
         id: 'task-008', 
         caseId: 'case-003', 
-        day: 'Monday', 
+        date: '2024-08-26', 
         title: 'Hospital Companion', 
         status: 'Arranged', 
         assignments: [
@@ -172,7 +172,7 @@ const caseTasks: CaseTask[] = [
     { 
         id: 'task-010', 
         caseId: 'case-003', 
-        day: 'Friday', 
+        date: '2024-08-30', 
         title: 'Hospital Companion', 
         status: 'Open',
         assignments: [

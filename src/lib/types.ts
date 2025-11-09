@@ -43,10 +43,11 @@ export type TaskAssignment = {
 export type CaseTask = {
   id:string;
   caseId: string;
-  day: DayOfWeek;
+  date: string; // YYYY-MM-DD
   title: string;
   status: 'Open' | 'Partially Arranged' | 'Arranged';
   assignments: TaskAssignment[];
+  day?: DayOfWeek; // Kept for backwards compatibility
 };
 
 export type Volunteer = {

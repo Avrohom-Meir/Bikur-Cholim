@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -28,6 +29,11 @@ import { Separator } from '@/components/ui/separator';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { CalendarIcon } from 'lucide-react';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 
 const assignmentSchema = z.object({
   type: z.string().min(1, 'Stage title is required.'),
@@ -36,7 +42,9 @@ const assignmentSchema = z.object({
 
 const formSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters.'),
-  day: z.string().min(1, 'Please select a day.'),
+  date: z.date({
+    required_error: "A date is required.",
+  }),
   stages: z.array(z.string()).refine((value) => value.some((item) => item), {
     message: 'You have to select at least one task stage.',
   }),
@@ -57,12 +65,15 @@ const allPersonnel = [
 ];
 
 export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode = false }: AddTaskFormProps) {
-  const defaultValues = React.useMemo(() => ({
-    title: initialData?.title || '',
-    day: initialData?.day || '',
-    stages: initialData?.assignments?.map(a => a.type) || [],
-    assignments: initialData?.assignments || [],
-  }), [initialData]);
+  const defaultValues = React.useMemo(() => {
+    const initialDate = initialData?.date ? new Date(initialData.date) : new Date();
+    return {
+        title: initialData?.title || '',
+        date: initialDate,
+        stages: initialData?.assignments?.map(a => a.type) || [],
+        assignments: initialData?.assignments || [],
+    }
+  }, [initialData]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -71,7 +82,6 @@ export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode
 
   const selectedStages = form.watch('stages');
 
-  // Sync assignments with selected stages
   React.useEffect(() => {
     const currentAssignments = form.getValues('assignments') || [];
     const newAssignments = selectedStages.map(stage => {
@@ -87,7 +97,6 @@ export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode
 
 
   function onFormSubmit(values: z.infer<typeof formSchema>) {
-    // Filter assignments to only include those for selected stages
     const finalValues = {
         ...values,
         assignments: values.assignments.filter(a => values.stages.includes(a.type))
@@ -114,24 +123,38 @@ export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode
         />
         <FormField
           control={form.control}
-          name="day"
+          name="date"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Day of Week</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a day" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {daysOfWeek.map((day) => (
-                    <SelectItem key={day} value={day}>
-                      {day}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <FormItem className="flex flex-col">
+              <FormLabel>Date</FormLabel>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <FormControl>
+                    <Button
+                      variant={"outline"}
+                      className={cn(
+                        "w-[240px] pl-3 text-left font-normal",
+                        !field.value && "text-muted-foreground"
+                      )}
+                    >
+                      {field.value ? (
+                        format(field.value, "PPP")
+                      ) : (
+                        <span>Pick a date</span>
+                      )}
+                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                    </Button>
+                  </FormControl>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={field.value}
+                    onSelect={field.onChange}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
               <FormMessage />
             </FormItem>
           )}

@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -8,8 +9,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { daysOfWeek, type Case, type CaseTask, type TaskAssignment } from '@/lib/types';
-import { CheckCircle, Circle, CalendarDays, PlusCircle, AlertTriangle, Trash2, Pencil } from 'lucide-react';
+import { type Case, type CaseTask, type TaskAssignment } from '@/lib/types';
+import { CheckCircle, Circle, CalendarDays, PlusCircle, AlertTriangle, Trash2, Pencil, Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
 import { drivers, volunteers } from '@/lib/data';
 import {
   Avatar,
@@ -48,7 +49,10 @@ import {
 import { AddTaskForm } from './add-task-form';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
-import { z } from 'zod';
+import { addDays, format, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay } from 'date-fns';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
 
 function AssignmentRow({ assignment }: { assignment: TaskAssignment }) {
     const assignedPersonnel = assignment.assignedTo
@@ -113,7 +117,7 @@ function TaskDetails({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onT
                     {statusIcon}
                 </DialogTitle>
                 <DialogDescription>
-                    Scheduled for {task.day}
+                    Scheduled for {format(new Date(task.date), 'EEEE, MMMM d, yyyy')}
                 </DialogDescription>
             </DialogHeader>
             <div className='max-h-[60vh] overflow-y-auto pr-4'>
@@ -212,10 +216,15 @@ function TaskCard({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onTask
 export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpdateTasks: (tasks: CaseTask[]) => void }) {
   const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
   const { toast } = useToast();
+  const [currentDate, setCurrentDate] = React.useState(new Date());
+
+  const weekStartsOn = 1; // Monday
+  const weekStart = startOfWeek(currentDate, { weekStartsOn });
+  const weekEnd = endOfWeek(currentDate, { weekStartsOn });
+  const daysInWeek = eachDayOfInterval({ start: weekStart, end: weekEnd });
 
   const getTaskStatus = (assignments: TaskAssignment[]): CaseTask['status'] => {
     if (!assignments || assignments.length === 0) return 'Open';
-
     const totalAssignments = assignments.length;
     const filledAssignments = assignments.filter(a => a.assignedTo.length > 0).length;
     
@@ -229,7 +238,7 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
         id: `task-${Date.now()}`,
         caseId: caseData.id,
         title: values.title,
-        day: values.day,
+        date: format(values.date, 'yyyy-MM-dd'),
         status: getTaskStatus(values.assignments),
         assignments: values.assignments,
     };
@@ -259,6 +268,7 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
             return {
                 ...task,
                 ...values,
+                date: format(values.date, 'yyyy-MM-dd'),
                 status: getTaskStatus(values.assignments),
             };
         }
@@ -272,11 +282,11 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
   };
 
   const tasks = caseData.tasks || [];
-
-  const tasksByDay = daysOfWeek.map(day => ({
-    day,
-    tasks: tasks.filter(task => task.day === day),
-  }));
+  
+  const changeWeek = (direction: 'next' | 'prev') => {
+    const amount = direction === 'next' ? 7 : -7;
+    setCurrentDate(prev => addDays(prev, amount));
+  }
 
   const totalTasks = tasks.length;
   const arrangedTasks = tasks.filter(t => t.status === 'Arranged').length;
@@ -286,9 +296,32 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center justify-between gap-2">
-            <div className='flex items-center gap-2'>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="flex items-center gap-2">
                 <CalendarDays /> Weekly Plan
+            </CardTitle>
+            <div className="flex items-center gap-2">
+                <Button variant="outline" size="icon" onClick={() => changeWeek('prev')}><ChevronLeft className="h-4 w-4" /></Button>
+                <Popover>
+                    <PopoverTrigger asChild>
+                    <Button
+                        variant={"outline"}
+                        className={cn("w-[280px] justify-start text-left font-normal")}
+                    >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {format(weekStart, 'LLL dd, y')} - {format(weekEnd, 'LLL dd, y')}
+                    </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                    <Calendar
+                        mode="single"
+                        selected={currentDate}
+                        onSelect={(date) => date && setCurrentDate(date)}
+                        initialFocus
+                    />
+                    </PopoverContent>
+                </Popover>
+                <Button variant="outline" size="icon" onClick={() => changeWeek('next')}><ChevronRight className="h-4 w-4" /></Button>
             </div>
             <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
                 <DialogTrigger asChild>
@@ -306,12 +339,9 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
                     />
                 </DialogContent>
             </Dialog>
-        </CardTitle>
-        <CardDescription>
-          A day-by-day overview of the scheduled tasks for this case.
-        </CardDescription>
+        </div>
         {tasks.length > 0 && (
-             <div className="flex flex-wrap gap-2 pt-2 text-sm">
+             <div className="flex flex-wrap gap-2 pt-4 text-sm">
                 <Badge variant='outline'>{totalTasks} Total Tasks</Badge>
                 <Badge className='bg-green-100 text-green-800'>{arrangedTasks} Arranged</Badge>
                 <Badge className='bg-yellow-100 text-yellow-800'>{partialTasks} Partially Arranged</Badge>
@@ -325,21 +355,25 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
                 <p className="text-muted-foreground">No weekly plan has been created for this case yet.</p>
             </div>
         ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {tasksByDay.map(({ day, tasks }) => (
-                    <div key={day} className="rounded-lg bg-secondary/50 p-4">
-                    <h3 className="mb-3 font-semibold">{day}</h3>
-                    {tasks.length > 0 ? (
-                        <div className="space-y-3">
-                        {tasks.map(task => (
-                            <TaskCard key={task.id} task={task} onTaskDelete={handleTaskDelete} onTaskUpdate={handleTaskUpdate} />
-                        ))}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+                {daysInWeek.map((day) => {
+                    const dayTasks = tasks.filter(task => isSameDay(new Date(task.date), day));
+                    return (
+                        <div key={day.toString()} className="rounded-lg bg-secondary/50 p-4">
+                            <h3 className="mb-1 font-semibold text-center">{format(day, 'E')}</h3>
+                            <p className="text-xs text-muted-foreground text-center mb-3">{format(day, 'd MMM')}</p>
+                            {dayTasks.length > 0 ? (
+                                <div className="space-y-3">
+                                {dayTasks.map(task => (
+                                    <TaskCard key={task.id} task={task} onTaskDelete={handleTaskDelete} onTaskUpdate={handleTaskUpdate} />
+                                ))}
+                                </div>
+                            ) : (
+                                <p className="text-xs text-muted-foreground pt-4 text-center">No tasks.</p>
+                            )}
                         </div>
-                    ) : (
-                        <p className="text-xs text-muted-foreground">No tasks scheduled.</p>
-                    )}
-                    </div>
-                ))}
+                    )
+                })}
             </div>
         )}
       </CardContent>
