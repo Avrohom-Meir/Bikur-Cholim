@@ -49,39 +49,28 @@ import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 function ActorProfile({ actorId }: { actorId: string }) {
     const firestore = useFirestore();
     
-    // Attempt to fetch as a volunteer
     const volunteerRef = useMemoFirebase(() => doc(firestore, 'volunteers', actorId), [firestore, actorId]);
     const { data: volunteerData } = useDoc<Volunteer>(volunteerRef);
 
-    // Attempt to fetch as a driver
     const driverRef = useMemoFirebase(() => doc(firestore, 'drivers', actorId), [firestore, actorId]);
     const { data: driverData } = useDoc<Driver>(driverRef);
 
-    if (volunteerData) {
-        return (
-            <Link href={`/volunteers/${volunteerData.id}`} className="font-semibold text-primary hover:underline flex items-center gap-2">
-                <Avatar className='h-6 w-6'>
-                    <AvatarImage src={volunteerData.avatarUrl} alt={volunteerData.name} />
-                    <AvatarFallback>{volunteerData.name.charAt(0)}</AvatarFallback>
-                </Avatar>
-                {volunteerData.name}
-            </Link>
-        );
-    }
+    const actor = volunteerData || driverData;
+    const actorType = volunteerData ? 'volunteers' : 'drivers';
 
-    if (driverData) {
+    if (actor) {
         return (
-            <Link href={`/drivers/${driverData.id}`} className="font-semibold text-primary hover:underline flex items-center gap-2">
+            <Link href={`/${actorType}/${actor.id}`} className="font-semibold text-primary hover:underline flex items-center gap-2">
                 <Avatar className='h-6 w-6'>
-                    <AvatarImage src={driverData.avatarUrl} alt={driverData.name} />
-                    <AvatarFallback>{driverData.name.charAt(0)}</AvatarFallback>
+                    <AvatarImage src={actor.avatarUrl} alt={actor.name} />
+                    <AvatarFallback>{actor.name.charAt(0)}</AvatarFallback>
                 </Avatar>
-                {driverData.name}
+                {actor.name}
             </Link>
         );
     }
     
-    return <p>System</p>;
+    return <p>Loading...</p>;
 }
 
 
@@ -101,6 +90,7 @@ function CaseActivityTable({ caseData }: { caseData: Case }) {
                         type: assignment.type, 
                         details: `Assigned to task '${task.title}'`,
                         date: taskDate,
+                        time: assignment.startTime ? `${assignment.startTime} - ${assignment.endTime || ''}` : 'N/A'
                     });
                 });
             });
@@ -130,6 +120,7 @@ function CaseActivityTable({ caseData }: { caseData: Case }) {
                     <TableHeader>
                         <TableRow>
                             <TableHead className='w-[150px]'>Date</TableHead>
+                            <TableHead className='w-[150px]'>Time</TableHead>
                             <TableHead className='w-[180px]'>Actor</TableHead>
                             <TableHead className='w-[180px]'>Activity</TableHead>
                             <TableHead>Details</TableHead>
@@ -139,6 +130,7 @@ function CaseActivityTable({ caseData }: { caseData: Case }) {
                         {generatedActivities.length > 0 ? generatedActivities.map(act => (
                             <TableRow key={act.id}>
                                 <TableCell>{formatDate(act.date)}</TableCell>
+                                <TableCell>{act.time}</TableCell>
                                 <TableCell>
                                     {act.actorId ? <ActorProfile actorId={act.actorId} /> : 'System'}
                                 </TableCell>
@@ -152,7 +144,7 @@ function CaseActivityTable({ caseData }: { caseData: Case }) {
                             </TableRow>
                         )) : (
                             <TableRow>
-                                <TableCell colSpan={4} className="h-24 text-center">
+                                <TableCell colSpan={5} className="h-24 text-center">
                                     No assignments recorded for this case yet.
                                 </TableCell>
                             </TableRow>
@@ -449,4 +441,6 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
 }
 
     
+    
+
     
