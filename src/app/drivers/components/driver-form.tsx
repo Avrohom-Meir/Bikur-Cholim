@@ -113,8 +113,8 @@ export function DriverForm({ initialData, onFormSubmit, setOpen, isEditMode = fa
                         <FormControl>
                             <Input
                                 placeholder="e.g., Downtown, East Side"
-                                value={Array.isArray(field.value) ? field.value.join(', ') : field.value}
-                                onChange={(e) => field.onChange(e.target.value.split(',').map(s => s.trim()))}
+                                value={Array.isArray(field.value) ? field.value.join(', ') : ''}
+                                onChange={(e) => field.onChange(e.target.value.split(',').map(s => s.trim()).filter(s => s))}
                             />
                         </FormControl>
                         <FormDescription>Comma-separated list of areas.</FormDescription>
