@@ -224,7 +224,7 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
 
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title={`Case Details: ${caseData.id}`}>
+      <PageHeader title={`Case Details: ${caseData.title}`}>
         <Button variant="outline" asChild>
           <Link href="/cases">
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -244,120 +244,139 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
             </DialogContent>
         </Dialog>
       </PageHeader>
-      <main className="px-6 pb-6">
-        <Card>
+      <main className="grid flex-1 items-start gap-6 px-6 pb-6 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid auto-rows-max items-start gap-6 lg:col-span-3">
+          <Card>
             <CardHeader>
-              <CardTitle>{caseData.title}</CardTitle>
-              <CardDescription>Created on {format(new Date(caseData.date), 'PPP')}</CardDescription>
+                <CardTitle>{caseData.title}</CardTitle>
+                <CardDescription>Created on {format(new Date(caseData.date), 'PPP')}</CardDescription>
             </CardHeader>
-            <CardContent className='divide-y'>
-              <p className="text-muted-foreground pb-6">{caseData.description}</p>
-              
-              <div className="pt-6">
-                <h3 className='font-semibold flex items-center gap-2 text-lg mb-4'><Info /> Case Details</h3>
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 text-sm">
-                    <div className="space-y-4">
-                        <div className="flex justify-between">
-                            <span className="font-medium">Status:</span>
-                            <Badge
-                            className={
-                                caseData.status === 'Open'
-                                ? 'bg-green-100 text-green-800'
-                                : caseData.status === 'In Progress'
-                                ? 'bg-yellow-100 text-yellow-800'
-                                : 'bg-gray-100 text-gray-800'
-                            }
-                            >
-                            {caseData.status}
-                            </Badge>
+            <CardContent>
+                <p className="text-muted-foreground pb-6">{caseData.description}</p>
+                <Separator />
+                <EnhancedWeeklyPlan caseData={caseData} onUpdateTasks={handleUpdateTasks} />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent>
+                <CaseExpenses caseData={caseData} onUpdateExpenses={handleUpdateExpenses} />
+                <Separator className="my-6" />
+                <CaseActivityTable caseId={caseData.id} />
+            </CardContent>
+          </Card>
+        </div>
+        <div className="grid auto-rows-max items-start gap-6 lg:col-span-1">
+            <Card>
+                <CardHeader>
+                    <CardTitle className='flex items-center gap-2 text-base'><Info /> Case Status</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4 text-sm">
+                    <div className="flex justify-between">
+                        <span className="font-medium">Status:</span>
+                        <Badge
+                        className={
+                            caseData.status === 'Open'
+                            ? 'bg-green-100 text-green-800'
+                            : caseData.status === 'In Progress'
+                            ? 'bg-yellow-100 text-yellow-800'
+                            : 'bg-gray-100 text-gray-800'
+                        }
+                        >
+                        {caseData.status}
+                        </Badge>
+                    </div>
+                    <div>
+                        <span className="font-medium flex items-center gap-2 mb-2"><BookHeart /> Required Help Types:</span>
+                        <div className="flex flex-wrap gap-2">
+                            {caseData.requiredHelp.map((type) => (
+                                <Badge
+                                variant="secondary"
+                                key={type}
+                                className="flex items-center gap-2"
+                                >
+                                <HelpTypeIcon type={type} className="h-4 w-4" />
+                                {type}
+                                </Badge>
+                            ))}
                         </div>
+                    </div>
+                </CardContent>
+            </Card>
 
-                         {assignedVolunteer && (
-                            <div>
-                                <span className="font-medium flex items-center gap-2 mb-2"><User /> Assigned Volunteer</span>
-                                <div className="flex items-center gap-4">
-                                    <Avatar>
-                                    <AvatarImage
-                                        src={assignedVolunteer.avatarUrl}
-                                        alt={assignedVolunteer.name}
-                                    />
-                                    <AvatarFallback>
-                                        {assignedVolunteer.name.charAt(0)}
-                                    </AvatarFallback>
-                                    </Avatar>
-                                    <div>
-                                    <p className="font-semibold">{assignedVolunteer.name}</p>
-                                    <p className="text-muted-foreground">
-                                        {assignedVolunteer.phone}
-                                    </p>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                        
+            <Card>
+                <CardHeader>
+                    <CardTitle className='flex items-center gap-2 text-base'><Accessibility /> Client Needs & Logistics</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4 text-sm">
+                    {caseData.specialRequirements.length > 0 && (
                         <div>
-                            <span className="font-medium flex items-center gap-2 mb-2"><BookHeart /> Required Help Types:</span>
+                            <span className="font-medium flex items-center gap-2 mb-2">Special Requirements:</span>
                             <div className="flex flex-wrap gap-2">
-                                {caseData.requiredHelp.map((type) => (
-                                    <Badge
-                                    variant="secondary"
-                                    key={type}
-                                    className="flex items-center gap-2"
-                                    >
-                                    <HelpTypeIcon type={type} className="h-4 w-4" />
-                                    {type}
-                                    </Badge>
+                                {caseData.specialRequirements.map((req) => (
+                                    <Badge variant='outline' key={req}>{req}</Badge>
                                 ))}
                             </div>
                         </div>
-                    </div>
-                    <div className="space-y-4">
-                         {caseData.specialRequirements.length > 0 && (
-                            <div>
-                                <span className="font-medium flex items-center gap-2 mb-2"><Accessibility /> Special Requirements:</span>
-                                <div className="flex flex-wrap gap-2">
-                                    {caseData.specialRequirements.map((req) => (
-                                        <Badge variant='outline' key={req}>{req}</Badge>
-                                    ))}
-                                </div>
+                    )}
+                    {caseData.mobilityNeeds.length > 0 && (
+                        <div>
+                            <span className="font-medium flex items-center gap-2 mb-2">Mobility Needs:</span>
+                            <div className="flex flex-wrap gap-2">
+                                {caseData.mobilityNeeds.map((need) => (
+                                    <Badge variant='outline' key={need}>{need}</Badge>
+                                ))}
                             </div>
-                        )}
-                        {caseData.mobilityNeeds.length > 0 && (
-                            <div>
-                                <span className="font-medium flex items-center gap-2 mb-2"><Accessibility /> Mobility Needs:</span>
-                                <div className="flex flex-wrap gap-2">
-                                    {caseData.mobilityNeeds.map((need) => (
-                                        <Badge variant='outline' key={need}>{need}</Badge>
-                                    ))}
-                                </div>
+                        </div>
+                    )}
+                    {caseData.requiredVehicle.length > 0 && (
+                        <div>
+                            <span className="font-medium flex items-center gap-2 mb-2"><CarFront /> Required Vehicle:</span>
+                            <div className="flex flex-wrap gap-2">
+                                {caseData.requiredVehicle.map((vehicle) => (
+                                    <Badge variant='outline' key={vehicle}>{vehicle}</Badge>
+                                ))}
                             </div>
-                        )}
-                        {caseData.requiredVehicle.length > 0 && (
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+
+            {assignedVolunteer && (
+                <Card>
+                     <CardHeader>
+                        <CardTitle className='flex items-center gap-2 text-base'><User /> Assigned Volunteer</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="flex items-center gap-4">
+                            <Avatar>
+                            <AvatarImage
+                                src={assignedVolunteer.avatarUrl}
+                                alt={assignedVolunteer.name}
+                            />
+                            <AvatarFallback>
+                                {assignedVolunteer.name.charAt(0)}
+                            </AvatarFallback>
+                            </Avatar>
                             <div>
-                                <span className="font-medium flex items-center gap-2 mb-2"><CarFront /> Required Vehicle:</span>
-                                <div className="flex flex-wrap gap-2">
-                                    {caseData.requiredVehicle.map((vehicle) => (
-                                        <Badge variant='outline' key={vehicle}>{vehicle}</Badge>
-                                    ))}
-                                </div>
+                            <p className="font-semibold">{assignedVolunteer.name}</p>
+                            <p className="text-muted-foreground text-sm">
+                                {assignedVolunteer.phone}
+                            </p>
                             </div>
-                        )}
-                    </div>
-                     <div className="space-y-4">
-                        <span className="font-medium flex items-center gap-2"><MapPin /> Locations & Contacts</span>
-                        <CaseLocations caseData={caseData} onUpdateLocations={handleUpdateLocations} />
-                    </div>
-                </div>
-              </div>
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
 
-              <EnhancedWeeklyPlan caseData={caseData} onUpdateTasks={handleUpdateTasks} />
-          
-              <CaseExpenses caseData={caseData} onUpdateExpenses={handleUpdateExpenses} />
-
-              <CaseActivityTable caseId={caseData.id} />
-
-            </CardContent>
-        </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle className='flex items-center gap-2 text-base'><MapPin /> Locations & Contacts</CardTitle>
+                </CardHeader>
+                <CardContent>
+                     <CaseLocations caseData={caseData} onUpdateLocations={handleUpdateLocations} />
+                </CardContent>
+            </Card>
+        </div>
       </main>
     </div>
   );
