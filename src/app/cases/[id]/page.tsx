@@ -1,4 +1,3 @@
-'use client';
 import { cases, volunteers, activities } from '@/lib/data';
 import { notFound } from 'next/navigation';
 import {
