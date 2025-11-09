@@ -1,3 +1,4 @@
+
 export const helpTypes = [
   'Home Help',
   'Childcare',
@@ -7,6 +8,36 @@ export const helpTypes = [
 ] as const;
 
 export type HelpType = (typeof helpTypes)[number];
+
+export const taskTypes = [
+  'Transport',
+  'Overnight Stay',
+  'Appointment',
+  'Play with Children',
+  'Learn with Children',
+  'School Run',
+  'Cook Food',
+  'Washing',
+  'Bathing',
+  'Recreation',
+  'Other',
+] as const;
+
+export type TaskType = (typeof taskTypes)[number];
+
+export const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
+
+export type DayOfWeek = (typeof daysOfWeek)[number];
+
+export type CaseTask = {
+  id: string;
+  caseId: string;
+  day: DayOfWeek;
+  title: string;
+  taskType: TaskType;
+  status: 'Open' | 'Arranged';
+  assignedTo?: string; // volunteerId or driverId
+};
 
 export type Volunteer = {
   id: string;
@@ -55,6 +86,7 @@ export type Case = {
   locations?: CaseLocation[];
   nextOfKin?: NextOfKin;
   location: string; // Keeping this for backwards compatibility with smart-assign for now
+  tasks?: CaseTask[];
 };
 
 export type SmsResponse = {

@@ -1,3 +1,4 @@
+
 import { cases, volunteers, activities } from '@/lib/data';
 import { notFound } from 'next/navigation';
 import {
@@ -24,6 +25,7 @@ import {
   User,
 } from 'lucide-react';
 import { Activity, Case } from '@/lib/types';
+import { WeeklyPlan } from './components/weekly-plan';
 
 function ActivityItem({ activity }: { activity: Activity }) {
   const volunteer = volunteers.find((v) => v.id === activity.actorId);
@@ -154,6 +156,8 @@ export default function CaseDetailPage({ params }: { params: { id: string } }) {
               <p className="text-muted-foreground">{caseData.description}</p>
             </CardContent>
           </Card>
+
+          <WeeklyPlan caseData={caseData} />
           
           <Card>
             <CardHeader>

@@ -1,4 +1,5 @@
-import type { Volunteer, Driver, Case, SmsResponse, Activity } from './types';
+
+import type { Volunteer, Driver, Case, SmsResponse, Activity, CaseTask } from './types';
 import { PlaceHolderImages } from './placeholder-images';
 
 const getAvatar = (seed: string) => PlaceHolderImages.find(img => img.id === `avatar${seed}`)?.imageUrl || 'https://picsum.photos/seed/default/100/100';
@@ -102,6 +103,19 @@ export const drivers: Driver[] = [
   },
 ];
 
+const caseTasks: CaseTask[] = [
+  { id: 'task-001', caseId: 'case-001', day: 'Monday', title: 'Prepare lunch', taskType: 'Cooking', status: 'Arranged', assignedTo: 'vol-003' },
+  { id: 'task-002', caseId: 'case-001', day: 'Tuesday', title: 'Doctor Appointment', taskType: 'Appointment', status: 'Arranged', assignedTo: 'drv-001' },
+  { id: 'task-003', caseId: 'case-001', day: 'Wednesday', title: 'Prepare dinner', taskType: 'Cooking', status: 'Open' },
+  { id: 'task-004', caseId: 'case-002', day: 'Tuesday', title: 'Pick up from school', taskType: 'School Run', status: 'Arranged', assignedTo: 'drv-002' },
+  { id: 'task-005', caseId: 'case-002', day: 'Tuesday', title: 'Playtime', taskType: 'Play with Children', status: 'Arranged', assignedTo: 'vol-004' },
+  { id: 'task-006', caseId: 'case-002', day: 'Thursday', title: 'Pick up from school', taskType: 'School Run', status: 'Open' },
+  { id: 'task-007', caseId: 'case-002', day: 'Thursday', title: 'Help with homework', taskType: 'Learn with Children', status: 'Arranged', assignedTo: 'vol-004' },
+  { id: 'task-008', caseId: 'case-003', day: 'Monday', title: 'Visit in hospital', taskType: 'Hospital Visits', status: 'Arranged', assignedTo: 'vol-001' },
+  { id: 'task-009', caseId: 'case-003', day: 'Wednesday', title: 'Visit in hospital', taskType: 'Hospital Visits', status: 'Arranged', assignedTo: 'vol-006' },
+  { id: 'task-010', caseId: 'case-003', day: 'Friday', title: 'Visit in hospital', taskType: 'Hospital Visits', status: 'Open' },
+];
+
 export const cases: Case[] = [
   {
     id: 'case-001',
@@ -114,7 +128,9 @@ export const cases: Case[] = [
       { type: 'Residence', address: '456 Oak Ave, East Side', contactName: 'Mrs. Smith', contactRelation: 'Self' },
       { type: 'Hospital', address: '789 Pine St, East Side General', ward: 'Surgical Recovery, Room 302', contactName: 'Nurse Johnson', contactRelation: 'Medical Staff'}
     ],
-    nextOfKin: { name: 'John Smith', relation: 'Son', phone: '555-0301' }
+    nextOfKin: { name: 'John Smith', relation: 'Son', phone: '555-0301' },
+    tasks: caseTasks.filter(t => t.caseId === 'case-001'),
+    location: 'East Side',
   },
   {
     id: 'case-002',
@@ -125,7 +141,9 @@ export const cases: Case[] = [
     assignedVolunteerId: 'vol-004',
     date: '2024-08-10',
     locations: [{ type: 'Residence', address: '123 Main St, Downtown', contactName: 'Jane Davis', contactRelation: 'Self' }],
-    nextOfKin: { name: 'Mary Davis', relation: 'Grandmother', phone: '555-0302' }
+    nextOfKin: { name: 'Mary Davis', relation: 'Grandmother', phone: '555-0302' },
+    tasks: caseTasks.filter(t => t.caseId === 'case-002'),
+    location: 'Downtown',
   },
   {
     id: 'case-003',
@@ -135,7 +153,9 @@ export const cases: Case[] = [
     status: 'Open',
     date: '2024-08-12',
     locations: [{ type: 'Hospital', address: '101 Medical Plaza, Downtown Central Hospital', ward: 'Cardiology, Room 501', contactName: 'Mr. Lee', contactRelation: 'Self' }],
-    nextOfKin: { name: 'Sue Lee', relation: 'Daughter', phone: '555-0303' }
+    nextOfKin: { name: 'Sue Lee', relation: 'Daughter', phone: '555-0303' },
+    tasks: caseTasks.filter(t => t.caseId === 'case-003'),
+    location: 'Downtown',
   },
   {
     id: 'case-004',
@@ -146,7 +166,9 @@ export const cases: Case[] = [
     assignedVolunteerId: 'vol-002',
     date: '2024-07-20',
     locations: [{ type: 'Other', address: '202 Community Hall, North Suburbs', contactName: 'Event Coordinator', contactRelation: 'Staff' }],
-    nextOfKin: { name: 'N/A', relation: '', phone: '' }
+    nextOfKin: { name: 'N/A', relation: '', phone: '' },
+    tasks: [],
+    location: 'North Suburbs',
   },
 ];
 
