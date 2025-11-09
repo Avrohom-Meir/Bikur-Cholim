@@ -38,14 +38,17 @@ export default function ForgotPasswordPage() {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    console.log('Password reset initiated for:', values.email);
     try {
       await sendPasswordResetEmail(auth, values.email);
+      console.log('Firebase sendPasswordResetEmail function call successful.');
       toast({
         title: 'Password Reset Email Sent',
         description: 'Check your inbox and spam folder for a link to reset your password.',
       });
       form.reset();
     } catch (error: any) {
+      console.error('Error sending password reset email:', error);
       let description = 'An unexpected error occurred. Please try again.';
       switch (error.code) {
         case 'auth/user-not-found':
