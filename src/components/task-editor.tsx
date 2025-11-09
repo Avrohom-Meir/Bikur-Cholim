@@ -35,7 +35,7 @@ export function TaskEditor({ task, onTaskUpdate, setOpen }: TaskEditorProps) {
     const { data: caseData } = useDoc<Case>(caseDocRef);
 
     const formatDate = (date: string | Timestamp | Date) => {
-        const dateObj = date instanceof Timestamp ? date.toDate() : new Date(date);
+        const dateObj = date instanceof Timestamp ? date.toDate() : new Date(date as string);
         return format(dateObj, 'EEEE, MMMM d, yyyy');
     }
     

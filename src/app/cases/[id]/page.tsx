@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { CaseClientPage } from './components/case-client-page';
 import type { Case } from '@/lib/types';
 import * as React from 'react';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, Timestamp } from 'firebase/firestore';
 import { getSdks } from '@/firebase/server';
 
 export default async function CaseDetailPage({ params }: { params: { id: string } }) {
@@ -22,14 +22,14 @@ export default async function CaseDetailPage({ params }: { params: { id: string 
   const caseData = { 
     id: caseSnap.id, 
     ...rawData,
-    date: rawData.date.toDate().toISOString(),
+    date: rawData.date instanceof Timestamp ? rawData.date.toDate().toISOString() : rawData.date,
     tasks: (rawData.tasks || []).map((task: any) => ({
       ...task,
-      date: task.date.toDate().toISOString(),
+      date: task.date instanceof Timestamp ? task.date.toDate().toISOString() : task.date,
     })),
     expenses: (rawData.expenses || []).map((expense: any) => ({
       ...expense,
-      date: expense.date.toDate().toISOString(),
+      date: expense.date instanceof Timestamp ? expense.date.toDate().toISOString() : expense.date,
     })),
   } as Case;
 

@@ -195,7 +195,7 @@ function CaseExpenses({ caseData, onUpdateExpenses }: { caseData: Case, onUpdate
 
 function EnhancedWeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpdateTasks: (tasks: CaseTask[]) => void }) {
     return (
-        <div className='pt-6'>
+        <div>
              <h3 className='font-semibold flex items-center gap-2 text-lg mb-4'><CalendarDays /> Weekly Plan</h3>
             <WeeklyPlan caseData={caseData} onUpdateTasks={onUpdateTasks} />
         </div>
@@ -279,7 +279,9 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
             <CardContent>
                 <p className="text-muted-foreground pb-6">{caseData.description}</p>
                 <Separator />
-                <EnhancedWeeklyPlan caseData={caseData} onUpdateTasks={handleUpdateTasks} />
+                <div className='pt-6'>
+                    <EnhancedWeeklyPlan caseData={caseData} onUpdateTasks={handleUpdateTasks} />
+                </div>
             </CardContent>
           </Card>
           <Card>

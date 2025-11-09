@@ -132,7 +132,6 @@ function TaskCard({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onTask
             </DialogTrigger>
             <TaskEditor 
                 task={task} 
-                caseTitle={task.caseId} // Simplified, pass full case object if title is needed
                 onTaskUpdate={handleUpdate} 
                 onTaskDelete={() => onTaskDelete(task.id)}
                 setOpen={setIsOpen}
@@ -272,7 +271,7 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
                 {daysInWeek.map((day) => {
                     const dayTasks = tasks.filter(task => {
-                        const taskDate = task.date instanceof Timestamp ? task.date.toDate() : new Date(task.date);
+                        const taskDate = task.date instanceof Timestamp ? task.date.toDate() : new Date(task.date as string);
                         return isSameDay(taskDate, day);
                     });
                     return (
