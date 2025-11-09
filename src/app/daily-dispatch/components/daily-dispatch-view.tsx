@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -30,6 +31,7 @@ type DailyTask = {
 
 function PendingTaskCard({ dailyTask, onTaskUpdate }: { dailyTask: DailyTask; onTaskUpdate: (updatedTask: CaseTask) => void; }) {
     const { task } = dailyTask;
+    const [isOpen, setIsOpen] = React.useState(false);
 
     const getMissingAssignments = (assignments: TaskAssignment[]) => {
         const missing: { type: string, count: number }[] = [];
@@ -49,7 +51,7 @@ function PendingTaskCard({ dailyTask, onTaskUpdate }: { dailyTask: DailyTask; on
     const missingAssignments = getMissingAssignments(task.assignments);
 
     return (
-        <Dialog>
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
                 <div className="bg-secondary/50 rounded-lg p-3 text-sm cursor-pointer hover:bg-secondary transition-colors">
                     <p className="font-semibold">{task.title}</p>
@@ -67,6 +69,7 @@ function PendingTaskCard({ dailyTask, onTaskUpdate }: { dailyTask: DailyTask; on
                 task={task} 
                 caseTitle={dailyTask.caseInfo.title}
                 onTaskUpdate={(updatedValues) => onTaskUpdate({ ...task, ...updatedValues })}
+                setOpen={setIsOpen}
             />
         </Dialog>
     )
@@ -74,6 +77,7 @@ function PendingTaskCard({ dailyTask, onTaskUpdate }: { dailyTask: DailyTask; on
 
 function ArrangedTaskCard({ dailyTask, onTaskUpdate }: { dailyTask: DailyTask, onTaskUpdate: (updatedTask: CaseTask) => void; }) {
     const { task } = dailyTask;
+    const [isOpen, setIsOpen] = React.useState(false);
 
     const getFilledAssignments = (assignments: TaskAssignment[]) => {
         return assignments.filter(a => a.assignedTo.length > 0);
@@ -82,7 +86,7 @@ function ArrangedTaskCard({ dailyTask, onTaskUpdate }: { dailyTask: DailyTask, o
     const arrangedAssignments = getFilledAssignments(task.assignments);
 
     return (
-        <Dialog>
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
              <DialogTrigger asChild>
                 <div className="bg-secondary/50 rounded-lg p-3 text-sm cursor-pointer hover:bg-secondary transition-colors">
                     <p className="font-semibold">{task.title}</p>
@@ -100,6 +104,7 @@ function ArrangedTaskCard({ dailyTask, onTaskUpdate }: { dailyTask: DailyTask, o
                 task={task} 
                 caseTitle={dailyTask.caseInfo.title}
                 onTaskUpdate={(updatedValues) => onTaskUpdate({ ...task, ...updatedValues })}
+                setOpen={setIsOpen}
             />
         </Dialog>
     );
@@ -120,7 +125,22 @@ export function DailyDispatchView({ initialCases }: { initialCases: Case[] }) {
     const caseToUpdate = allCases.find(c => c.id === updatedTask.caseId);
     if (!caseToUpdate) return;
 
-    const updatedTasksForCase = (caseToUpdate.tasks || []).map(t => t.id === updatedTask.id ? updatedTask : t);
+    const getTaskStatus = (assignments: TaskAssignment[]): CaseTask['status'] => {
+        if (!assignments || assignments.length === 0) return 'Open';
+        const totalAssignments = assignments.length;
+        const filledAssignments = assignments.filter(a => a.assignedTo.length > 0).length;
+        
+        if (filledAssignments === 0) return 'Open';
+        if (filledAssignments < totalAssignments) return 'Partially Arranged';
+        return 'Arranged';
+    }
+
+    const updatedTaskWithStatus = {
+        ...updatedTask,
+        status: getTaskStatus(updatedTask.assignments),
+    }
+
+    const updatedTasksForCase = (caseToUpdate.tasks || []).map(t => t.id === updatedTask.id ? updatedTaskWithStatus : t);
     
     const newAllCases = allCases.map(c => c.id === updatedTask.caseId ? { ...c, tasks: updatedTasksForCase } : c);
     setAllCases(newAllCases);
@@ -128,7 +148,15 @@ export function DailyDispatchView({ initialCases }: { initialCases: Case[] }) {
     const caseRef = doc(firestore, 'cases', updatedTask.caseId);
     
     const tasksForFirestore = updatedTasksForCase.map(task => {
-        const taskDate = typeof task.date === 'string' ? new Date(task.date) : task.date;
+        let taskDate: Date | Timestamp = new Date();
+        if (task.date instanceof Timestamp) {
+            taskDate = task.date;
+        } else if (typeof task.date === 'string') {
+            taskDate = new Date(task.date);
+        } else if (task.date instanceof Date) {
+            taskDate = task.date;
+        }
+
         return {
             ...task,
             date: taskDate instanceof Date ? Timestamp.fromDate(taskDate) : taskDate,
@@ -147,7 +175,7 @@ export function DailyDispatchView({ initialCases }: { initialCases: Case[] }) {
     const tasks: DailyTask[] = [];
     allCases.forEach(c => {
       (c.tasks || []).forEach(t => {
-        const taskDate = new Date(t.date as string); // Always treat as string and convert
+        const taskDate = new Date(t.date as string); 
         if (isSameDay(taskDate, currentDate)) {
           tasks.push({
             caseInfo: { id: c.id, title: c.title },

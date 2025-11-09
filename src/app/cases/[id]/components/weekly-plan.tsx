@@ -102,6 +102,8 @@ function AssignmentRow({ assignment }: { assignment: TaskAssignment }) {
   }
 
 function TaskCard({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onTaskDelete: (taskId: string) => void; onTaskUpdate: (taskId: string, values: any) => void; }) {
+    const [isOpen, setIsOpen] = React.useState(false);
+
     const statusIcon = {
         'Arranged': <CheckCircle className="h-5 w-5 text-green-500" />,
         'Partially Arranged': <Circle className="h-5 w-5 text-yellow-500" />,
@@ -113,7 +115,7 @@ function TaskCard({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onTask
     }
   
     return (
-        <Dialog>
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
                 <div className="rounded-lg border bg-card p-3 text-sm cursor-pointer hover:bg-muted/50 transition-colors">
                     <div className="flex items-start justify-between mb-2">
@@ -132,7 +134,8 @@ function TaskCard({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onTask
                 task={task} 
                 caseTitle={task.caseId} // Simplified, pass full case object if title is needed
                 onTaskUpdate={handleUpdate} 
-                onTaskDelete={() => onTaskDelete(task.id)} 
+                onTaskDelete={() => onTaskDelete(task.id)}
+                setOpen={setIsOpen}
             />
       </Dialog>
     );

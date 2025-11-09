@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -32,10 +33,10 @@ type TaskEditorProps = {
     caseTitle: string;
     onTaskUpdate: (values: Partial<Omit<CaseTask, 'id' | 'caseId'>>) => void;
     onTaskDelete?: () => void;
+    setOpen: (open: boolean) => void;
 }
 
-export function TaskEditor({ task, caseTitle, onTaskUpdate, onTaskDelete }: TaskEditorProps) {
-    const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
+export function TaskEditor({ task, caseTitle, onTaskUpdate, onTaskDelete, setOpen }: TaskEditorProps) {
     const { toast } = useToast();
 
     const formatDate = (date: string | Timestamp | Date) => {
@@ -45,7 +46,7 @@ export function TaskEditor({ task, caseTitle, onTaskUpdate, onTaskDelete }: Task
     
     const handleEditSubmit = (values: any) => {
         onTaskUpdate(values);
-        setIsEditModalOpen(false);
+        setOpen(false);
         toast({
             title: 'Task Updated',
             description: `The task "${values.title}" has been successfully updated.`,
@@ -75,15 +76,15 @@ export function TaskEditor({ task, caseTitle, onTaskUpdate, onTaskDelete }: Task
             <AddTaskForm
                 caseId={task.caseId}
                 onSubmit={handleEditSubmit}
-                setOpen={setIsEditModalOpen}
+                setOpen={setOpen}
                 initialData={task}
                 isEditMode={true}
             />
              {onTaskDelete && (
-                <div className="pt-4 flex justify-start">
+                <div className="pt-4 flex justify-start border-t -mx-6 px-6 -mb-6 pb-6 mt-8">
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
-                            <Button variant="destructive" size="sm" className="mt-4">
+                            <Button variant="destructive" size="sm">
                                 <Trash2 className="mr-2 h-4 w-4" /> Delete Task
                             </Button>
                         </AlertDialogTrigger>

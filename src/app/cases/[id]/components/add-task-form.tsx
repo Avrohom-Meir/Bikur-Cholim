@@ -68,6 +68,8 @@ export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode
             initialDate = initialData.date.toDate();
         } else if (typeof initialData.date === 'string') {
             initialDate = new Date(initialData.date);
+        } else if (initialData.date instanceof Date) {
+            initialDate = initialData.date;
         }
     }
     
@@ -213,12 +215,12 @@ export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode
                 />
             </div>
             <div className="space-y-4 max-h-[55vh] overflow-y-auto pr-2 bg-secondary/30 p-4 rounded-lg border">
-                {selectedStages.length > 0 ? selectedStages.map((stage) => {
+                {selectedStages.length > 0 ? selectedStages.map((stage, index) => {
                 const assignmentIndex = form.getValues('assignments').findIndex(a => a.type === stage);
                 if (assignmentIndex === -1) return null;
 
                 return (
-                    <Card key={stage}>
+                    <Card key={`${stage}-${index}`}>
                         <CardHeader className="p-4">
                             <CardTitle className="text-base">{stage}</CardTitle>
                         </CardHeader>
@@ -231,7 +233,7 @@ export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode
                                         <FormItem>
                                             <FormLabel>Start Time</FormLabel>
                                             <FormControl>
-                                                <Input type="time" {...field} />
+                                                <Input type="time" {...field} value={field.value || ''} />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
@@ -244,7 +246,7 @@ export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode
                                         <FormItem>
                                             <FormLabel>End Time</FormLabel>
                                             <FormControl>
-                                                <Input type="time" {...field} />
+                                                <Input type="time" {...field} value={field.value || ''} />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
