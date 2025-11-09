@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { daysOfWeek, type Case, type CaseTask, type TaskAssignment } from '@/lib/types';
-import { CheckCircle, Circle, CalendarDays, PlusCircle, AlertTriangle } from 'lucide-react';
+import { CheckCircle, Circle, CalendarDays, PlusCircle, AlertTriangle, Trash2, Pencil } from 'lucide-react';
 import { drivers, volunteers } from '@/lib/data';
 import {
   Avatar,
@@ -30,8 +30,21 @@ import {
     DialogHeader,
     DialogTitle,
     DialogTrigger,
-    DialogDescription
+    DialogDescription,
+    DialogFooter,
+    DialogClose,
   } from '@/components/ui/dialog';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+  } from "@/components/ui/alert-dialog"
 import { AddTaskForm } from './add-task-form';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
@@ -77,7 +90,7 @@ function AssignmentRow({ assignment }: { assignment: TaskAssignment }) {
     );
   }
 
-function TaskDetails({ task }: { task: CaseTask }) {
+function TaskDetails({ task, onTaskDelete }: { task: CaseTask, onTaskDelete: (taskId: string) => void; }) {
     const statusIcon = {
         'Arranged': <Badge className='bg-green-100 text-green-800' >Arranged</Badge>,
         'Partially Arranged': <Badge className='bg-yellow-100 text-yellow-800'>Partially Arranged</Badge>,
@@ -85,7 +98,7 @@ function TaskDetails({ task }: { task: CaseTask }) {
     }[task.status];
     
     return (
-        <DialogContent>
+        <DialogContent className="max-w-xl">
             <DialogHeader>
                 <DialogTitle className='flex items-center justify-between'>
                     {task.title}
@@ -95,15 +108,15 @@ function TaskDetails({ task }: { task: CaseTask }) {
                     Scheduled for {task.day}
                 </DialogDescription>
             </DialogHeader>
-            <div className='max-h-[60vh] overflow-y-auto pr-2'>
+            <div className='max-h-[60vh] overflow-y-auto pr-4'>
                 <div className="space-y-4 pt-4">
                     {task.assignments && task.assignments.length > 0 ? (
                         task.assignments.map((assignment, index) => (
                             <Card key={index} className='bg-secondary/50'>
-                                <CardHeader className='pb-2'>
+                                <CardHeader className='p-4 pb-2'>
                                     <CardTitle className='text-base'>{assignment.type}</CardTitle>
                                 </CardHeader>
-                                <CardContent>
+                                <CardContent className='p-4 pt-0'>
                                     <AssignmentRow assignment={assignment} />
                                 </CardContent>
                             </Card>
@@ -113,11 +126,37 @@ function TaskDetails({ task }: { task: CaseTask }) {
                     )}
                 </div>
             </div>
+            <DialogFooter className="pt-4">
+                <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button variant="destructive" size="sm"><Trash2 /> Delete Task</Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete the task
+                            "{task.title}" from the weekly plan.
+                        </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <DialogClose asChild>
+                            <AlertDialogAction onClick={() => onTaskDelete(task.id)}>
+                                Delete
+                            </AlertDialogAction>
+                        </DialogClose>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+
+                <Button variant="outline" size="sm" disabled><Pencil /> Edit Task</Button>
+          </DialogFooter>
         </DialogContent>
     );
 }
 
-function TaskCard({ task }: { task: CaseTask }) {
+function TaskCard({ task, onTaskDelete }: { task: CaseTask, onTaskDelete: (taskId: string) => void }) {
     const statusIcon = {
         'Arranged': <CheckCircle className="h-5 w-5 text-green-500" />,
         'Partially Arranged': <Circle className="h-5 w-5 text-yellow-500" />,
@@ -140,7 +179,7 @@ function TaskCard({ task }: { task: CaseTask }) {
                     </div>
                 </div>
             </DialogTrigger>
-            <TaskDetails task={task} />
+            <TaskDetails task={task} onTaskDelete={onTaskDelete} />
       </Dialog>
     );
   }
@@ -150,9 +189,6 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
   const { toast } = useToast();
 
   const handleTaskAdd = (newTaskData: { title: string; day: string; assignments: TaskAssignment[] }) => {
-    // In a real app, this would be a mutation to a database.
-    // For now, we'll just update local state.
-    
     const totalAssignments = newTaskData.assignments.length;
     const filledAssignments = newTaskData.assignments.filter(a => a.assignedTo.length > 0).length;
     let status: CaseTask['status'] = 'Open';
@@ -181,6 +217,15 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
         description: `${newTask.title} has been added to the weekly plan.`,
     })
   };
+
+  const handleTaskDelete = (taskId: string) => {
+    const updatedTasks = (caseData.tasks || []).filter(task => task.id !== taskId);
+    onUpdateTasks(updatedTasks);
+    toast({
+        title: 'Task Deleted',
+        description: `The task has been removed from the weekly plan.`,
+    })
+  }
 
   const tasks = caseData.tasks || [];
 
@@ -266,7 +311,7 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
               {tasks.length > 0 ? (
                 <div className="space-y-3">
                   {tasks.map(task => (
-                    <TaskCard key={task.id} task={task} />
+                    <TaskCard key={task.id} task={task} onTaskDelete={handleTaskDelete} />
                   ))}
                 </div>
               ) : (
