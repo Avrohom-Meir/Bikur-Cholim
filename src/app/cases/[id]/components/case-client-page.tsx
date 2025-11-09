@@ -27,6 +27,8 @@ import {
   CarFront,
   PlusCircle,
   CreditCard,
+  BookHeart,
+  ClipboardList,
 } from 'lucide-react';
 import { Activity, Case, CaseExpense, CaseLocation, CaseTask } from '@/lib/types';
 import { WeeklyPlan } from './weekly-plan';
@@ -37,55 +39,83 @@ import { CaseEditForm } from './case-edit-form';
 import { useToast } from '@/hooks/use-toast';
 import { AddExpenseForm } from './add-expense-form';
 import { format } from 'date-fns';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-function ActivityItem({ activity }: { activity: Activity }) {
-  const actor = volunteers.find((v) => v.id === activity.actorId) || drivers.find((d) => d.id === activity.actorId);
+function CaseActivityTable({ caseId }: { caseId: string }) {
+    const caseActivities = activities
+        .filter(act => act.caseId === caseId)
+        .sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-  const renderIcon = () => {
-    switch (activity.type) {
-      case 'volunteering':
-        return <HeartHandshake className="h-5 w-5 text-primary" />;
-      case 'driving':
-        return <Car className="h-5 w-5 text-blue-500" />;
-      case 'status_change':
-        return <ArrowLeft className="h-5 w-5 text-gray-500" />;
-      default:
-        return null;
+    const getActor = (activity: Activity) => {
+        if (!activity.actorId) return null;
+        return volunteers.find((v) => v.id === activity.actorId) || drivers.find((d) => d.id === activity.actorId);
     }
-  };
 
-  const renderTitle = () => {
-    const actorLink = actor ? (
-        <Link
-            href={activity.type === 'volunteering' ? `/volunteers/${actor.id}` : `/drivers/${actor.id}`}
-            className="font-semibold text-primary hover:underline"
-        >
-            {actor.name}
-        </Link>
-    ) : "Unknown Actor";
-
-    switch (activity.type) {
-      case 'volunteering':
-        return <>Volunteer activity by {actorLink}</>;
-      case 'driving':
-        return <>Transport by {actorLink}</>;
-      case 'status_change':
-        return `Case status changed`;
+    const renderIcon = (type: Activity['type']) => {
+        switch (type) {
+            case 'volunteering': return <HeartHandshake className="h-5 w-5 text-primary" />;
+            case 'driving': return <Car className="h-5 w-5 text-blue-500" />;
+            case 'status_change': return <Pencil className="h-5 w-5 text-gray-500" />;
+            default: return null;
+        }
     }
-  };
 
-  return (
-    <div className="flex items-start gap-4">
-      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary">
-        {renderIcon()}
-      </div>
-      <div>
-        <p className="text-sm">{renderTitle()}</p>
-        <p className="text-sm text-muted-foreground">{activity.details}</p>
-        <p className="text-xs text-muted-foreground mt-1">{activity.date}</p>
-      </div>
-    </div>
-  );
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className='flex items-center gap-2'><ClipboardList /> Case Activity</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead className='w-[150px]'>Date</TableHead>
+                            <TableHead className='w-[180px]'>Actor</TableHead>
+                            <TableHead className='w-[180px]'>Activity</TableHead>
+                            <TableHead>Details</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {caseActivities.length > 0 ? caseActivities.map(act => {
+                            const actor = getActor(act);
+                            return (
+                                <TableRow key={act.id}>
+                                    <TableCell>{format(new Date(act.date), 'PPP')}</TableCell>
+                                    <TableCell>
+                                        {actor ? (
+                                             <Link
+                                                href={act.type === 'volunteering' ? `/volunteers/${actor.id}` : `/drivers/${actor.id}`}
+                                                className="font-semibold text-primary hover:underline flex items-center gap-2"
+                                            >
+                                                <Avatar className='h-6 w-6'>
+                                                    <AvatarImage src={actor.avatarUrl} alt={actor.name} />
+                                                    <AvatarFallback>{actor.name.charAt(0)}</AvatarFallback>
+                                                </Avatar>
+                                                {actor.name}
+                                            </Link>
+                                        ) : 'System'}
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className='flex items-center gap-2'>
+                                            {renderIcon(act.type)}
+                                            <span className='capitalize'>{act.type.replace('_', ' ')}</span>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>{act.details}</TableCell>
+                                </TableRow>
+                            )
+                        }) : (
+                            <TableRow>
+                                <TableCell colSpan={4} className="h-24 text-center">
+                                    No activities recorded for this case yet.
+                                </TableCell>
+                            </TableRow>
+                        )}
+                    </TableBody>
+                </Table>
+            </CardContent>
+        </Card>
+    );
 }
 
 function CaseExpenses({ caseData, onUpdateExpenses }: { caseData: Case, onUpdateExpenses: (expenses: CaseExpense[]) => void}) {
@@ -185,8 +215,6 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
     ? volunteers.find((v) => v.id === caseData.assignedVolunteerId)
     : null;
 
-  const caseActivities = activities.filter(act => act.caseId === caseData.id).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title={`Case Details: ${caseData.id}`}>
@@ -209,8 +237,8 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
             </DialogContent>
         </Dialog>
       </PageHeader>
-      <main className="grid gap-6 px-6 md:grid-cols-3">
-        <div className="space-y-6 md:col-span-2">
+      <main className="grid gap-6 px-6 md:grid-cols-3 xl:grid-cols-4">
+        <div className="space-y-6 md:col-span-2 xl:col-span-3">
           <Card>
             <CardHeader>
               <CardTitle>{caseData.title}</CardTitle>
@@ -225,23 +253,14 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
           
           <CaseExpenses caseData={caseData} onUpdateExpenses={handleUpdateExpenses} />
 
-          <Card>
-            <CardHeader>
-                <CardTitle>Case Activity</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-                {caseActivities.length > 0 ? caseActivities.map(act => (
-                    <ActivityItem key={act.id} activity={act} />
-                )) : <p className='text-muted-foreground text-sm'>No activities recorded for this case yet.</p>}
-            </CardContent>
-          </Card>
+          <CaseActivityTable caseId={caseData.id} />
 
         </div>
-        <div className="space-y-6 md:col-span-1">
+        <div className="space-y-6 md:col-span-1 xl:col-span-1">
           {assignedVolunteer && (
             <Card>
               <CardHeader>
-                <CardTitle>Assigned Volunteer</CardTitle>
+                <CardTitle className='flex items-center gap-2'><User /> Assigned Volunteer</CardTitle>
               </CardHeader>
               <CardContent className="flex items-center gap-4">
                 <Avatar>
@@ -267,82 +286,94 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
 
           <Card>
             <CardHeader>
-              <CardTitle>Case Information</CardTitle>
+                <CardTitle className='flex items-center gap-2'><Info /> Case Status & Help</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex justify-between">
-                <span className="font-medium">Status:</span>
-                <Badge
-                  className={
-                    caseData.status === 'Open'
-                      ? 'bg-green-100 text-green-800'
-                      : caseData.status === 'In Progress'
-                      ? 'bg-yellow-100 text-yellow-800'
-                      : 'bg-gray-100 text-gray-800'
-                  }
-                >
-                  {caseData.status}
-                </Badge>
-              </div>
-              <Separator />
-              <div>
-                <span className="font-medium">Required Help Types:</span>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {caseData.requiredHelp.map((type) => (
+                <div className="flex justify-between">
+                    <span className="font-medium">Status:</span>
                     <Badge
-                      variant="secondary"
-                      key={type}
-                      className="flex items-center gap-2"
+                    className={
+                        caseData.status === 'Open'
+                        ? 'bg-green-100 text-green-800'
+                        : caseData.status === 'In Progress'
+                        ? 'bg-yellow-100 text-yellow-800'
+                        : 'bg-gray-100 text-gray-800'
+                    }
                     >
-                      <HelpTypeIcon type={type} className="h-4 w-4" />
-                      {type}
+                    {caseData.status}
                     </Badge>
-                  ))}
                 </div>
-              </div>
-              {caseData.specialRequirements.length > 0 && (
-                <>
-                    <Separator />
-                    <div>
-                        <span className="font-medium flex items-center gap-2"><Info className="h-4 w-4 text-muted-foreground" /> Special Requirements:</span>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                            {caseData.specialRequirements.map((req) => (
-                                <Badge variant='outline' key={req}>{req}</Badge>
-                            ))}
-                        </div>
+                <Separator />
+                <div>
+                    <span className="font-medium flex items-center gap-2 mb-2"><BookHeart /> Required Help Types:</span>
+                    <div className="flex flex-wrap gap-2">
+                        {caseData.requiredHelp.map((type) => (
+                            <Badge
+                            variant="secondary"
+                            key={type}
+                            className="flex items-center gap-2"
+                            >
+                            <HelpTypeIcon type={type} className="h-4 w-4" />
+                            {type}
+                            </Badge>
+                        ))}
                     </div>
-                </>
-              )}
-              {caseData.mobilityNeeds.length > 0 && (
-                <>
-                    <Separator />
-                    <div>
-                        <span className="font-medium flex items-center gap-2"><Accessibility className="h-4 w-4 text-muted-foreground" /> Mobility Needs:</span>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                            {caseData.mobilityNeeds.map((need) => (
-                                <Badge variant='outline' key={need}>{need}</Badge>
-                            ))}
+                </div>
+            </CardContent>
+          </Card>
+
+          {(caseData.specialRequirements.length > 0 || caseData.mobilityNeeds.length > 0) && (
+            <Card>
+                <CardHeader>
+                    <CardTitle className='flex items-center gap-2'><Accessibility /> Client Needs</CardTitle>
+                </CardHeader>
+                <CardContent className='space-y-4'>
+                    {caseData.specialRequirements.length > 0 && (
+                        <div>
+                            <span className="font-medium">Special Requirements:</span>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                                {caseData.specialRequirements.map((req) => (
+                                    <Badge variant='outline' key={req}>{req}</Badge>
+                                ))}
+                            </div>
                         </div>
-                    </div>
-                </>
-              )}
-              {caseData.requiredVehicle.length > 0 && (
-                <>
-                    <Separator />
+                    )}
+                    {caseData.mobilityNeeds.length > 0 && (
+                        <div>
+                            <span className="font-medium">Mobility Needs:</span>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                                {caseData.mobilityNeeds.map((need) => (
+                                    <Badge variant='outline' key={need}>{need}</Badge>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+          )}
+
+          {caseData.requiredVehicle.length > 0 && (
+            <Card>
+                <CardHeader>
+                    <CardTitle className='flex items-center gap-2'><CarFront /> Logistics</CardTitle>
+                </CardHeader>
+                <CardContent>
                     <div>
-                        <span className="font-medium flex items-center gap-2"><CarFront className="h-4 w-4 text-muted-foreground" /> Required Vehicle:</span>
+                        <span className="font-medium">Required Vehicle:</span>
                         <div className="mt-2 flex flex-wrap gap-2">
                             {caseData.requiredVehicle.map((vehicle) => (
                                 <Badge variant='outline' key={vehicle}>{vehicle}</Badge>
                             ))}
                         </div>
                     </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
+                </CardContent>
+            </Card>
+          )}
+
         </div>
       </main>
     </div>
   );
 }
+
+    
