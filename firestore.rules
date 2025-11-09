@@ -9,14 +9,6 @@
  * - /volunteers/{volunteerId}: Publicly readable volunteer data. Writes are controlled by an owner.
  * - /drivers/{driverId}: Publicly readable driver data. Writes are controlled by an owner.
  * - /cases/{caseId}/smsResponses/{smsResponseId}: SMS responses associated with a specific case. Writes are controlled by an owner.
- *
- * Key Security Decisions:
- * - Cases, Volunteers, and Drivers are publicly readable to allow for open access to information.
- * - Create, update, and delete operations are restricted to the owner.
- * - User listing is generally disallowed unless explicitly required and secured.
- * - Data shape validation is relaxed during prototyping, focusing on authorization and relationship integrity.
- *
- * Denormalization for Authorization: Not implemented yet, but could be used to copy case ownership/access details into SMS responses for more efficient rules if needed.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -80,6 +72,24 @@ service cloud.firestore {
       allow get, list: if true;
       allow create: if isSignedIn();
       allow update, delete: if isSignedIn();
+    }
+
+    /**
+     * @description Grants read and write access to SMS dispatches for signed-in users.
+     * @path /dispatches/{dispatchId}
+     * @allow (read, write): Any signed-in user can manage dispatches.
+     */
+    match /dispatches/{dispatchId} {
+        allow read, write: if isSignedIn();
+    }
+
+    /**
+     * @description Grants read and write access to SMS responses for signed-in users.
+     * @path /responses/{responseId}
+     * @allow (read, write): Any signed-in user can manage responses.
+     */
+    match /responses/{responseId} {
+        allow read, write: if isSignedIn();
     }
 
     // ---- Helper functions ----
