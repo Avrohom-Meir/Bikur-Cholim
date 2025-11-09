@@ -17,14 +17,35 @@ import { Eye, PlusCircle } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import * as React from 'react';
 import { DriverForm } from './driver-form';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
 
-type DriverListProps = {
-  drivers: Driver[];
-  onDriverCreate: (driver: Omit<Driver, 'id'>) => void;
-};
-
-export function DriverList({ drivers, onDriverCreate }: DriverListProps) {
+export function DriverList() {
   const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false);
+  const firestore = useFirestore();
+  const { toast } = useToast();
+
+  const driversCollection = useMemoFirebase(() => collection(firestore, 'drivers'), [firestore]);
+  const { data: drivers, isLoading } = useCollection<Driver>(driversCollection);
+
+  const handleDriverCreate = (driverValues: Omit<Driver, 'id' | 'payments' | 'avatarUrl'> & { avatarUrl?: string }) => {
+    const driverToAdd = {
+      ...driverValues,
+      payments: [],
+      avatarUrl: driverValues.avatarUrl || `https://picsum.photos/seed/${driverValues.name}/100/100`,
+    };
+
+    addDocumentNonBlocking(collection(firestore, 'drivers'), driverToAdd);
+
+    toast({
+      title: 'Driver Created',
+      description: `${driverValues.name} has been added to the directory.`,
+    });
+
+    setIsCreateModalOpen(false);
+  };
   
   return (
     <div className="space-y-4">
@@ -39,7 +60,7 @@ export function DriverList({ drivers, onDriverCreate }: DriverListProps) {
                     <DialogDescription>Fill in the details for the new driver.</DialogDescription>
                 </DialogHeader>
                 <DriverForm 
-                    onFormSubmit={onDriverCreate}
+                    onFormSubmit={handleDriverCreate}
                     setOpen={setIsCreateModalOpen}
                 />
             </DialogContent>
@@ -58,7 +79,13 @@ export function DriverList({ drivers, onDriverCreate }: DriverListProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {drivers.length > 0 ? (
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={6} className="h-24 text-center">
+                  Loading drivers...
+                </TableCell>
+              </TableRow>
+            ) : drivers && drivers.length > 0 ? (
               drivers.map((driver) => (
                 <TableRow key={driver.id}>
                   <TableCell>
