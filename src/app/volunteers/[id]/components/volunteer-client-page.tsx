@@ -317,8 +317,8 @@ export function VolunteerClientPage({ initialVolunteerData }: { initialVolunteer
             </AlertDialogContent>
         </AlertDialog>
       </PageHeader>
-      <main className="grid gap-6 px-6 md:grid-cols-3">
-        <div className="space-y-6 md:col-span-1">
+      <main className="grid gap-6 px-6 lg:grid-cols-5">
+        <div className="space-y-6 lg:col-span-2 xl:col-span-1">
           <Card>
             <CardContent className="pt-6">
               <div className="flex flex-col items-center space-y-4">
@@ -403,7 +403,7 @@ export function VolunteerClientPage({ initialVolunteerData }: { initialVolunteer
             </CardContent>
           </Card>
         </div>
-        <div className="space-y-6 md:col-span-2">
+        <div className="space-y-6 lg:col-span-3 xl:col-span-4">
           <VolunteerPayments volunteer={volunteer} onUpdatePayments={handleUpdatePayments} />
           <VolunteerActivityTable activities={volunteerActivities} />
         </div>
