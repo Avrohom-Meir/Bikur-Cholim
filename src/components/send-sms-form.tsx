@@ -18,14 +18,13 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Case, CaseTask, Driver, SmsDispatch, SmsResponse, Volunteer } from '@/lib/types';
-import { drivers, volunteers } from '@/lib/data';
 import { MultiSelect, MultiSelectOption } from './ui/multi-select';
 import { format } from 'date-fns';
 import { Timestamp, collection } from 'firebase/firestore';
 import { Send } from 'lucide-react';
-import { useFirestore } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { cases } from '@/lib/data';
+import { sendSms } from '@/ai/flows/sms-flow';
 
 const formSchema = z.object({
   recipients: z.array(z.string()).min(1, 'You must select at least one recipient.'),
@@ -39,7 +38,6 @@ type SendSmsFormProps = {
   setOpen: (open: boolean) => void;
 };
 
-// This is a placeholder for a real API call to check if a task type is driver-related.
 const isDriverTask = (taskType: string) => {
     return ['Transport', 'School Run'].includes(taskType);
 }
@@ -48,6 +46,13 @@ export function SendSmsForm({ task, stage, caseData, setOpen }: SendSmsFormProps
   const { toast } = useToast();
   const firestore = useFirestore();
 
+  // Fetch live volunteers and drivers
+  const volunteersCollection = useMemoFirebase(() => collection(firestore, 'volunteers'), [firestore]);
+  const { data: volunteers } = useCollection<Volunteer>(volunteersCollection);
+  
+  const driversCollection = useMemoFirebase(() => collection(firestore, 'drivers'), [firestore]);
+  const { data: drivers } = useCollection<Driver>(driversCollection);
+
   const getTaskDate = () => {
     if (!task.date) return new Date();
     return task.date instanceof Timestamp ? task.date.toDate() : new Date(task.date);
@@ -55,6 +60,8 @@ export function SendSmsForm({ task, stage, caseData, setOpen }: SendSmsFormProps
 
   const generateDefaultMessage = () => {
     const taskDate = format(getTaskDate(), 'EEEE, MMMM do');
+    // Using a simpler ID for SMS replies
+    const replyId = caseData.id.substring(0, 4).toLowerCase();
     let message = `URGENT HELP NEEDED for case: "${caseData.title}" on ${taskDate}.\n\n`;
     message += `Task: ${stage}\n`;
 
@@ -67,7 +74,7 @@ export function SendSmsForm({ task, stage, caseData, setOpen }: SendSmsFormProps
         message += `\n`;
     }
     
-    message += `\nPlease reply "YES ${task.caseId.split('-')[0]}" or "NO ${task.caseId.split('-')[0]}" if you can help. Case ID for your reference: ${task.caseId}`;
+    message += `\nPlease reply "YES ${replyId}" or "NO ${replyId}" if you can help. Case ID for your reference: ${caseData.id}`;
     return message;
   }
 
@@ -75,11 +82,14 @@ export function SendSmsForm({ task, stage, caseData, setOpen }: SendSmsFormProps
   const [allPersonnel, setAllPersonnel] = React.useState<(Volunteer | Driver)[]>([]);
   
   React.useEffect(() => {
-    // This should be replaced with a firestore query in a real app
-    const personnel = isDriverTask(stage) ? drivers : volunteers;
-    setAllPersonnel(personnel as (Volunteer | Driver)[]);
-    setPersonnelOptions(personnel.map(p => ({ value: p.id, label: `${p.name} (${p.phone})` })));
-  }, [stage]);
+    const isDriver = isDriverTask(stage);
+    const personnelData = isDriver ? drivers : volunteers;
+    
+    if (personnelData) {
+        setAllPersonnel(personnelData);
+        setPersonnelOptions(personnelData.map(p => ({ value: p.id, label: `${p.name} (${p.phone})` })));
+    }
+  }, [stage, volunteers, drivers]);
 
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -111,7 +121,7 @@ export function SendSmsForm({ task, stage, caseData, setOpen }: SendSmsFormProps
     const dispatchRef = await addDocumentNonBlocking(collection(firestore, 'dispatches'), dispatchData);
     
     if (dispatchRef) {
-        // Create pending responses for each recipient
+        // Create pending responses and send SMS for each recipient
         const responseCollection = collection(firestore, 'responses');
         for (const recipient of dispatchData.recipients) {
             const responseData: Omit<SmsResponse, 'id'> = {
@@ -123,7 +133,11 @@ export function SendSmsForm({ task, stage, caseData, setOpen }: SendSmsFormProps
                 response: 'Pending',
                 date: Timestamp.now(),
             };
+            // Create the pending response doc
             await addDocumentNonBlocking(responseCollection, responseData);
+            
+            // Call the backend flow to send the actual SMS
+            await sendSms(recipient.phone, values.message);
         }
     }
     
