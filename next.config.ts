@@ -30,11 +30,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  experimental: {
-    // This is to allow cross-origin requests from the preview environment.
-    // In a real production app, you'd want to be more restrictive.
-    allowedDevOrigins: ["https://*.cloudworkstations.dev"],
-  }
 };
 
 export default nextConfig;
