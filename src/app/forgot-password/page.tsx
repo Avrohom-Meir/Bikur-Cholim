@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -44,8 +45,16 @@ export default function ForgotPasswordPage() {
       form.reset();
     } catch (error: any) {
       let description = 'An unexpected error occurred. Please try again.';
-      if (error.code === 'auth/user-not-found') {
-        description = 'No user found with this email address.';
+      switch (error.code) {
+        case 'auth/user-not-found':
+          description = 'No user found with this email address.';
+          break;
+        case 'auth/invalid-email':
+          description = 'The email address is not valid.';
+          break;
+        case 'auth/network-request-failed':
+          description = 'Network error. Please check your connection and try again.';
+          break;
       }
       toast({
         variant: 'destructive',
