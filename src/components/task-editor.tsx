@@ -4,10 +4,7 @@ import {
     DialogHeader,
     DialogTitle,
     DialogDescription,
-    DialogFooter,
     DialogClose,
-    Dialog,
-    DialogTrigger,
     DialogContent,
 } from '@/components/ui/dialog';
 import {
@@ -82,35 +79,34 @@ export function TaskEditor({ task, caseTitle, onTaskUpdate, onTaskDelete }: Task
                 initialData={task}
                 isEditMode={true}
             />
-             <DialogFooter className="pt-4 flex-col sm:flex-row gap-2 sm:justify-between">
-                {onTaskDelete && (
-                     <AlertDialog>
+             {onTaskDelete && (
+                <div className="pt-4 flex justify-start">
+                    <AlertDialog>
                         <AlertDialogTrigger asChild>
-                            <Button variant="destructive" size="sm"><Trash2 /> Delete Task</Button>
+                            <Button variant="destructive" size="sm" className="mt-4">
+                                <Trash2 className="mr-2 h-4 w-4" /> Delete Task
+                            </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                             <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete the task
-                                &quot;{task.title}&quot;.
-                            </AlertDialogDescription>
+                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    This action cannot be undone. This will permanently delete the task
+                                    &quot;{task.title}&quot;.
+                                </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <DialogClose asChild>
-                                <AlertDialogAction onClick={handleDelete}>
-                                    Delete
-                                </AlertDialogAction>
-                            </DialogClose>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <DialogClose asChild>
+                                    <AlertDialogAction onClick={handleDelete}>
+                                        Delete
+                                    </AlertDialogAction>
+                                </DialogClose>
                             </AlertDialogFooter>
                         </AlertDialogContent>
                     </AlertDialog>
-                )}
-                <DialogClose asChild>
-                    <Button type="button" variant="ghost">Cancel</Button>
-                </DialogClose>
-            </DialogFooter>
+                </div>
+            )}
         </DialogContent>
     );
 }
