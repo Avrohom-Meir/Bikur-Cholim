@@ -29,6 +29,7 @@ import {
   CreditCard,
   BookHeart,
   ClipboardList,
+  MapPin,
 } from 'lucide-react';
 import { Activity, Case, CaseExpense, CaseLocation, CaseTask } from '@/lib/types';
 import { WeeklyPlan } from './weekly-plan';
@@ -257,39 +258,47 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
 
         </div>
         <div className="space-y-6 md:col-span-1 xl:col-span-1">
-          {assignedVolunteer && (
-            <Card>
-              <CardHeader>
-                <CardTitle className='flex items-center gap-2'><User /> Assigned Volunteer</CardTitle>
-              </CardHeader>
-              <CardContent className="flex items-center gap-4">
-                <Avatar>
-                  <AvatarImage
-                    src={assignedVolunteer.avatarUrl}
-                    alt={assignedVolunteer.name}
-                  />
-                  <AvatarFallback>
-                    {assignedVolunteer.name.charAt(0)}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <p className="font-semibold">{assignedVolunteer.name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {assignedVolunteer.phone}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          <CaseLocations caseData={caseData} onUpdateLocations={handleUpdateLocations} />
-
           <Card>
             <CardHeader>
                 <CardTitle className='flex items-center gap-2'><Info /> Case Details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-                <div className="flex justify-between">
+                {assignedVolunteer && (
+                    <>
+                        <div>
+                            <span className="font-medium flex items-center gap-2 mb-2"><User /> Assigned Volunteer</span>
+                            <div className="flex items-center gap-4 text-sm">
+                                <Avatar>
+                                <AvatarImage
+                                    src={assignedVolunteer.avatarUrl}
+                                    alt={assignedVolunteer.name}
+                                />
+                                <AvatarFallback>
+                                    {assignedVolunteer.name.charAt(0)}
+                                </AvatarFallback>
+                                </Avatar>
+                                <div>
+                                <p className="font-semibold">{assignedVolunteer.name}</p>
+                                <p className="text-muted-foreground">
+                                    {assignedVolunteer.phone}
+                                </p>
+                                </div>
+                            </div>
+                        </div>
+                        <Separator />
+                    </>
+                )}
+
+                <div>
+                    <span className="font-medium flex items-center gap-2 mb-2"><MapPin /> Locations & Contacts</span>
+                    <div className="text-sm">
+                        <CaseLocations caseData={caseData} onUpdateLocations={handleUpdateLocations} />
+                    </div>
+                </div>
+                <Separator />
+
+
+                <div className="flex justify-between text-sm">
                     <span className="font-medium">Status:</span>
                     <Badge
                     className={
@@ -305,7 +314,7 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
                 </div>
                 <Separator />
                 <div>
-                    <span className="font-medium flex items-center gap-2 mb-2"><BookHeart /> Required Help Types:</span>
+                    <span className="font-medium flex items-center gap-2 mb-2 text-sm"><BookHeart /> Required Help Types:</span>
                     <div className="flex flex-wrap gap-2">
                         {caseData.requiredHelp.map((type) => (
                             <Badge
@@ -323,7 +332,7 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
                     <>
                         <Separator />
                         <div>
-                            <span className="font-medium flex items-center gap-2 mb-2"><Accessibility /> Special Requirements:</span>
+                            <span className="font-medium flex items-center gap-2 mb-2 text-sm"><Accessibility /> Special Requirements:</span>
                             <div className="flex flex-wrap gap-2">
                                 {caseData.specialRequirements.map((req) => (
                                     <Badge variant='outline' key={req}>{req}</Badge>
@@ -336,7 +345,7 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
                     <>
                         <Separator />
                         <div>
-                            <span className="font-medium flex items-center gap-2 mb-2"><Accessibility /> Mobility Needs:</span>
+                            <span className="font-medium flex items-center gap-2 mb-2 text-sm"><Accessibility /> Mobility Needs:</span>
                             <div className="flex flex-wrap gap-2">
                                 {caseData.mobilityNeeds.map((need) => (
                                     <Badge variant='outline' key={need}>{need}</Badge>
@@ -349,7 +358,7 @@ export function CaseClientPage({ initialCaseData }: { initialCaseData: Case }) {
                     <>
                         <Separator />
                         <div>
-                            <span className="font-medium flex items-center gap-2 mb-2"><CarFront /> Required Vehicle:</span>
+                            <span className="font-medium flex items-center gap-2 mb-2 text-sm"><CarFront /> Required Vehicle:</span>
                             <div className="flex flex-wrap gap-2">
                                 {caseData.requiredVehicle.map((vehicle) => (
                                     <Badge variant='outline' key={vehicle}>{vehicle}</Badge>

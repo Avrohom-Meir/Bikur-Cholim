@@ -1,3 +1,4 @@
+
 'use client';
 import {
   Card,
@@ -20,6 +21,7 @@ import * as React from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AddLocationForm } from './add-location-form';
 import { useToast } from '@/hooks/use-toast';
+import { Separator } from '@/components/ui/separator';
 
 function LocationCard({ location }: { location: CaseLocation }) {
   const renderIcon = () => {
@@ -39,23 +41,23 @@ function LocationCard({ location }: { location: CaseLocation }) {
     }
   };
   return (
-    <Card className="bg-secondary/50">
-      <CardHeader className="flex-row items-center gap-4 space-y-0 pb-2">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 text-primary">
+    <div className="bg-secondary/50 rounded-lg p-3">
+      <div className="flex items-start gap-3">
+        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/20 text-primary mt-1">
           {renderIcon()}
         </div>
-        <CardTitle className="text-lg">{location.type}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-1 pl-16 text-sm">
-        <p>{location.address}</p>
-        {location.ward && <p className="text-muted-foreground">Ward: {location.ward}</p>}
-        {location.contactName && (
-          <p className="text-muted-foreground">
-            Contact: {location.contactName} ({location.contactRelation})
-          </p>
-        )}
-      </CardContent>
-    </Card>
+        <div className='flex-1'>
+            <p className="font-semibold">{location.type}</p>
+            <p>{location.address}</p>
+            {location.ward && <p className="text-xs text-muted-foreground">Ward: {location.ward}</p>}
+            {location.contactName && (
+            <p className="text-xs text-muted-foreground">
+                Contact: {location.contactName} ({location.contactRelation})
+            </p>
+            )}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -74,33 +76,31 @@ export function CaseLocations({ caseData, onUpdateLocations }: { caseData: Case;
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center justify-between gap-2">
-                    Locations & Contacts
-                    <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
-                        <DialogTrigger asChild>
-                            <Button size="sm" variant="outline"><PlusCircle className="mr-2 h-4 w-4" /> Add Location</Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Add New Location</DialogTitle>
-                                <DialogDescription>Fill out the details for the new location for this case.</DialogDescription>
-                            </DialogHeader>
-                            <AddLocationForm onLocationAdd={handleLocationAdd} setOpen={setIsAddModalOpen} />
-                        </DialogContent>
-                    </Dialog>
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                {caseData.locations?.map((loc, index) => <LocationCard key={index} location={loc} />)}
-                 {caseData.nextOfKin && (
-                    <div className='pt-4'>
+        <div className="space-y-4">
+            <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
+                <DialogTrigger asChild>
+                    <Button size="sm" variant="outline" className='w-full'><PlusCircle className="mr-2 h-4 w-4" /> Add Location</Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Add New Location</DialogTitle>
+                        <DialogDescription>Fill out the details for the new location for this case.</DialogDescription>
+                    </DialogHeader>
+                    <AddLocationForm onLocationAdd={handleLocationAdd} setOpen={setIsAddModalOpen} />
+                </DialogContent>
+            </Dialog>
+
+            {caseData.locations?.map((loc, index) => <LocationCard key={index} location={loc} />)}
+            
+            {caseData.nextOfKin && (
+                <>
+                    <Separator />
+                    <div>
                         <p className='font-medium'>Next of Kin</p>
                         <p className='text-sm text-muted-foreground'>{caseData.nextOfKin.name} ({caseData.nextOfKin.relation}) - {caseData.nextOfKin.phone}</p>
                     </div>
-                )}
-            </CardContent>
-          </Card>
+                </>
+            )}
+        </div>
     )
 }
