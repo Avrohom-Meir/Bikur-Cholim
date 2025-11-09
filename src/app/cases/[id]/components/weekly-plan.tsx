@@ -4,12 +4,10 @@
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { type Case, type CaseTask, type TaskAssignment } from '@/lib/types';
-import { CheckCircle, Circle, CalendarDays, PlusCircle, AlertTriangle, Trash2, Pencil, Calendar as CalendarIcon, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
+import { CheckCircle, Circle, PlusCircle, AlertTriangle, Trash2, Pencil, Calendar as CalendarIcon, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import { drivers, volunteers } from '@/lib/data';
 import {
   Avatar,
@@ -43,7 +41,6 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
-    AlertDialogTrigger,
   } from "@/components/ui/alert-dialog"
 import { AddTaskForm } from './add-task-form';
 import { useToast } from '@/hooks/use-toast';
@@ -53,6 +50,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { Timestamp } from 'firebase/firestore';
+import { TaskEditor } from '@/components/task-editor';
 
 function AssignmentRow({ assignment }: { assignment: TaskAssignment }) {
     const assignedPersonnel = assignment.assignedTo
@@ -103,104 +101,16 @@ function AssignmentRow({ assignment }: { assignment: TaskAssignment }) {
     );
   }
 
-function TaskDetails({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onTaskDelete: (taskId: string) => void; onTaskUpdate: (taskId: string, values: any) => void; }) {
-    const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
-    
-    const statusIcon = {
-        'Arranged': <Badge className='bg-green-100 text-green-800' >Arranged</Badge>,
-        'Partially Arranged': <Badge className='bg-yellow-100 text-yellow-800'>Partially Arranged</Badge>,
-        'Open': <Badge className='bg-orange-100 text-orange-800'>Open</Badge>,
-    }[task.status];
-
-    const formatDate = (date: string | Timestamp | Date) => {
-        const dateObj = date instanceof Timestamp ? date.toDate() : new Date(date);
-        return format(dateObj, 'EEEE, MMMM d, yyyy');
-    }
-    
-    const handleEditSubmit = (values: any) => {
-        onTaskUpdate(task.id, values);
-        setIsEditModalOpen(false);
-    }
-
-    return (
-        <DialogContent className="max-w-xl">
-            <DialogHeader>
-                <DialogTitle className='flex items-center justify-between'>
-                    {task.title}
-                    {statusIcon}
-                </DialogTitle>
-                <DialogDescription>
-                    Scheduled for {formatDate(task.date)}
-                </DialogDescription>
-            </DialogHeader>
-            <div className='max-h-[60vh] overflow-y-auto pr-4'>
-                <div className="space-y-4 pt-4">
-                    {task.assignments && task.assignments.length > 0 ? (
-                        task.assignments.map((assignment, index) => (
-                            <Card key={index} className='bg-secondary/50'>
-                                <CardContent className='p-4'>
-                                    <AssignmentRow assignment={assignment} />
-                                </CardContent>
-                            </Card>
-                        ))
-                    ) : (
-                        <p className='text-sm text-muted-foreground'>No specific stages have been assigned for this task.</p>
-                    )}
-                </div>
-            </div>
-            <DialogFooter className="pt-4 flex-col sm:flex-row gap-2">
-                <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                        <Button variant="destructive" size="sm"><Trash2 /> Delete Task</Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete the task
-                            "{task.title}" from the weekly plan.
-                        </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <DialogClose asChild>
-                            <AlertDialogAction onClick={() => onTaskDelete(task.id)}>
-                                Delete
-                            </AlertDialogAction>
-                        </DialogClose>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-
-                <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
-                    <DialogTrigger asChild>
-                         <Button variant="outline" size="sm"><Pencil /> Edit Task</Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-3xl">
-                        <DialogHeader>
-                            <DialogTitle>Edit Task</DialogTitle>
-                            <DialogDescription>Update the details for this task.</DialogDescription>
-                        </DialogHeader>
-                        <AddTaskForm
-                            caseId={task.caseId}
-                            onSubmit={handleEditSubmit}
-                            setOpen={setIsEditModalOpen}
-                            initialData={task}
-                            isEditMode={true}
-                        />
-                    </DialogContent>
-                </Dialog>
-          </DialogFooter>
-        </DialogContent>
-    );
-}
-
 function TaskCard({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onTaskDelete: (taskId: string) => void; onTaskUpdate: (taskId: string, values: any) => void; }) {
     const statusIcon = {
         'Arranged': <CheckCircle className="h-5 w-5 text-green-500" />,
         'Partially Arranged': <Circle className="h-5 w-5 text-yellow-500" />,
         'Open': <AlertTriangle className="h-5 w-5 text-orange-500" />,
     }[task.status];
+
+    const handleUpdate = (updatedValues: Partial<Omit<CaseTask, "id" | "caseId">>) => {
+        onTaskUpdate(task.id, updatedValues);
+    }
   
     return (
         <Dialog>
@@ -218,7 +128,12 @@ function TaskCard({ task, onTaskDelete, onTaskUpdate }: { task: CaseTask, onTask
                     </div>
                 </div>
             </DialogTrigger>
-            <TaskDetails task={task} onTaskDelete={onTaskDelete} onTaskUpdate={onTaskUpdate} />
+            <TaskEditor 
+                task={task} 
+                caseTitle={task.caseId} // Simplified, pass full case object if title is needed
+                onTaskUpdate={handleUpdate} 
+                onTaskDelete={() => onTaskDelete(task.id)} 
+            />
       </Dialog>
     );
   }
@@ -265,11 +180,6 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
   const handleTaskDelete = (taskId: string) => {
     const updatedTasks = (caseData.tasks || []).filter(task => task.id !== taskId);
     onUpdateTasks(updatedTasks);
-    toast({
-        title: 'Task Deleted',
-        description: `The task has been removed from the weekly plan.`,
-        variant: 'destructive'
-    })
   }
 
   const handleTaskUpdate = (taskId: string, values: any) => {
@@ -278,25 +188,16 @@ export function WeeklyPlan({ caseData, onUpdateTasks }: { caseData: Case, onUpda
             return {
                 ...task,
                 ...values,
-                date: Timestamp.fromDate(values.date),
+                date: values.date instanceof Date ? Timestamp.fromDate(values.date) : task.date, // Ensure date is a Timestamp
                 status: getTaskStatus(values.assignments),
             };
         }
         return task;
     });
     onUpdateTasks(updatedTasks);
-    toast({
-        title: 'Task Updated',
-        description: `The task has been successfully updated.`,
-    });
   };
 
   const tasks = caseData.tasks || [];
-
-  const formatDateForDay = (date: string | Timestamp | Date) => {
-      const dateObj = date instanceof Timestamp ? date.toDate() : new Date(date);
-      return isSameDay(dateObj, day)
-  }
   
   const changeWeek = (direction: 'next' | 'prev') => {
     const amount = direction === 'next' ? 7 : -7;

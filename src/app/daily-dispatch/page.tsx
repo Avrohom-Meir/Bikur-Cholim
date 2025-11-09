@@ -1,9 +1,9 @@
+
 import { getSdks } from '@/firebase/server';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
 import type { Case } from '@/lib/types';
 import * as React from 'react';
 import { DailyDispatchView } from './components/daily-dispatch-view';
-import { Timestamp } from 'firebase/firestore';
 
 export default async function DailyDispatchPage() {
   const { firestore } = getSdks();
@@ -33,7 +33,7 @@ export default async function DailyDispatchPage() {
 
   return (
     <div>
-      <DailyDispatchView allCases={cases} />
+      <DailyDispatchView initialCases={cases} />
     </div>
   );
 }

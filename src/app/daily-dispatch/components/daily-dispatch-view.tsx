@@ -13,7 +13,12 @@ import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
-import { Separator } from '@/components/ui/separator';
+import { TaskEditor } from '@/components/task-editor';
+import { Dialog, DialogTrigger } from '@/components/ui/dialog';
+import { useToast } from '@/hooks/use-toast';
+import { doc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 type DailyTask = {
   caseInfo: {
@@ -23,8 +28,8 @@ type DailyTask = {
   task: CaseTask;
 };
 
-function PendingTaskCard({ dailyTask }: { dailyTask: DailyTask }) {
-    const { caseInfo, task } = dailyTask;
+function PendingTaskCard({ dailyTask, onTaskUpdate }: { dailyTask: DailyTask; onTaskUpdate: (updatedTask: CaseTask) => void; }) {
+    const { task } = dailyTask;
 
     const getMissingAssignments = (assignments: TaskAssignment[]) => {
         const missing: { type: string, count: number }[] = [];
@@ -44,22 +49,31 @@ function PendingTaskCard({ dailyTask }: { dailyTask: DailyTask }) {
     const missingAssignments = getMissingAssignments(task.assignments);
 
     return (
-        <div className="bg-secondary/50 rounded-lg p-3 text-sm">
-            <p className="font-semibold">{task.title}</p>
-            <div className="flex flex-wrap gap-2 mt-2">
-                {missingAssignments.map((missing, index) => (
-                    <Badge key={index} variant="outline" className="text-orange-600 border-orange-300">
-                        <AlertTriangle className="mr-1 h-3 w-3" />
-                        {missing.count} {missing.type} needed
-                    </Badge>
-                ))}
-            </div>
-        </div>
+        <Dialog>
+            <DialogTrigger asChild>
+                <div className="bg-secondary/50 rounded-lg p-3 text-sm cursor-pointer hover:bg-secondary transition-colors">
+                    <p className="font-semibold">{task.title}</p>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                        {missingAssignments.map((missing, index) => (
+                            <Badge key={index} variant="outline" className="text-orange-600 border-orange-300">
+                                <AlertTriangle className="mr-1 h-3 w-3" />
+                                {missing.count} {missing.type} needed
+                            </Badge>
+                        ))}
+                    </div>
+                </div>
+            </DialogTrigger>
+            <TaskEditor 
+                task={task} 
+                caseTitle={dailyTask.caseInfo.title}
+                onTaskUpdate={(updatedValues) => onTaskUpdate({ ...task, ...updatedValues })}
+            />
+        </Dialog>
     )
 }
 
-function ArrangedTaskCard({ dailyTask }: { dailyTask: DailyTask }) {
-    const { caseInfo, task } = dailyTask;
+function ArrangedTaskCard({ dailyTask, onTaskUpdate }: { dailyTask: DailyTask, onTaskUpdate: (updatedTask: CaseTask) => void; }) {
+    const { task } = dailyTask;
 
     const getFilledAssignments = (assignments: TaskAssignment[]) => {
         return assignments.filter(a => a.assignedTo.length > 0);
@@ -68,28 +82,58 @@ function ArrangedTaskCard({ dailyTask }: { dailyTask: DailyTask }) {
     const arrangedAssignments = getFilledAssignments(task.assignments);
 
     return (
-        <div className="bg-secondary/50 rounded-lg p-3 text-sm">
-            <p className="font-semibold">{task.title}</p>
-             <div className="space-y-2 mt-2">
-                {arrangedAssignments.map((assignment, index) => (
-                    <div key={index}>
-                        <p className='text-xs font-semibold uppercase text-muted-foreground'>{assignment.type}</p>
-                        <p>{assignment.assignedTo.join(', ')}</p>
+        <Dialog>
+             <DialogTrigger asChild>
+                <div className="bg-secondary/50 rounded-lg p-3 text-sm cursor-pointer hover:bg-secondary transition-colors">
+                    <p className="font-semibold">{task.title}</p>
+                    <div className="space-y-2 mt-2">
+                        {arrangedAssignments.map((assignment, index) => (
+                            <div key={index}>
+                                <p className='text-xs font-semibold uppercase text-muted-foreground'>{assignment.type}</p>
+                                <p>{assignment.assignedTo.join(', ')}</p>
+                            </div>
+                        ))}
                     </div>
-                ))}
-             </div>
-        </div>
+                </div>
+            </DialogTrigger>
+            <TaskEditor 
+                task={task} 
+                caseTitle={dailyTask.caseInfo.title}
+                onTaskUpdate={(updatedValues) => onTaskUpdate({ ...task, ...updatedValues })}
+            />
+        </Dialog>
     );
 }
 
-export function DailyDispatchView({ allCases }: { allCases: Case[] }) {
+export function DailyDispatchView({ initialCases }: { initialCases: Case[] }) {
+  const [allCases, setAllCases] = React.useState(initialCases);
   const [currentDate, setCurrentDate] = React.useState(new Date());
   const [showArranged, setShowArranged] = React.useState(false);
+  const { toast } = useToast();
+  const firestore = useFirestore();
+
+  const handleTaskUpdate = (updatedTask: CaseTask) => {
+    const caseToUpdate = allCases.find(c => c.id === updatedTask.caseId);
+    if (!caseToUpdate) return;
+
+    const updatedTasksForCase = (caseToUpdate.tasks || []).map(t => t.id === updatedTask.id ? updatedTask : t);
+    
+    const newAllCases = allCases.map(c => c.id === updatedTask.caseId ? { ...c, tasks: updatedTasksForCase } : c);
+    setAllCases(newAllCases);
+
+    const caseRef = doc(firestore, 'cases', updatedTask.caseId);
+    updateDocumentNonBlocking(caseRef, { tasks: updatedTasksForCase });
+
+    toast({
+        title: "Task Updated",
+        description: `Task "${updatedTask.title}" has been successfully updated.`
+    });
+  }
 
   const dailyTasks = React.useMemo(() => {
     const tasks: DailyTask[] = [];
     allCases.forEach(c => {
-      c.tasks?.forEach(t => {
+      (c.tasks || []).forEach(t => {
         const taskDate = typeof t.date === 'string' ? new Date(t.date) : t.date.toDate();
         if (isSameDay(taskDate, currentDate)) {
           tasks.push({
@@ -156,13 +200,15 @@ export function DailyDispatchView({ allCases }: { allCases: Case[] }) {
                                 {data.caseTitle}
                             </Link>
                         </CardTitle>
-                        <CardDescription>Case ID: {caseId}</CardDescription>
+                        <CardDescription>
+                            {data.tasks.length} task{data.tasks.length > 1 ? 's' : ''} for this case today
+                        </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-3">
                         {data.tasks.map(dailyTask => (
                             showArranged
-                                ? <ArrangedTaskCard key={dailyTask.task.id} dailyTask={dailyTask} />
-                                : <PendingTaskCard key={dailyTask.task.id} dailyTask={dailyTask} />
+                                ? <ArrangedTaskCard key={dailyTask.task.id} dailyTask={dailyTask} onTaskUpdate={handleTaskUpdate} />
+                                : <PendingTaskCard key={dailyTask.task.id} dailyTask={dailyTask} onTaskUpdate={handleTaskUpdate} />
                         ))}
                     </CardContent>
                 </Card>
