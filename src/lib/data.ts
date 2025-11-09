@@ -298,27 +298,27 @@ export const activities: Activity[] = [
 export const smsDispatches: SmsDispatch[] = [
     {
       id: 'sms-d-001',
-      caseId: 'case-001',
-      taskId: 'task-003',
+      caseId: 'QPJnHVSwoN5fYCO8oQ9B',
+      taskId: 'task-seed-1',
       taskStage: 'Cooking',
       recipients: [
         { id: 'vol-001', name: 'Alice Johnson', phone: '555-0101', type: 'volunteer' },
         { id: 'vol-003', name: 'Charlie Brown', phone: '555-0103', type: 'volunteer' }
       ],
-      message: 'URGENT HELP NEEDED for case: "Post-Surgery Meal Prep for Mrs. Smith" on Friday, August 23rd.\n\nTask: Cooking\n\nPlease reply "YES case-001" or "NO case-001" if you can help.',
+      message: 'URGENT HELP NEEDED for case: "Post-Surgery Meal Prep for Mrs. Smith" on Friday, August 23rd.\n\nTask: Cooking\n\nPlease reply "YES QPJnHVS" or "NO QPJnHVS" if you can help.',
       date: Timestamp.fromDate(new Date('2024-08-22T09:00:00')),
       status: 'Sent',
     },
     {
       id: 'sms-d-002',
-      caseId: 'case-001',
-      taskId: 'task-003',
+      caseId: 'QPJnHVSwoN5fYCO8oQ9B',
+      taskId: 'task-seed-2',
       taskStage: 'Transport',
       recipients: [
         { id: 'drv-001', name: 'George Harris', phone: '555-0201', type: 'driver' },
         { id: 'drv-003', name: 'Ian Martinez', phone: '555-0203', type: 'driver' }
       ],
-      message: 'URGENT HELP NEEDED for case: "Post-Surgery Meal Prep for Mrs. Smith" on Friday, August 23rd.\n\nTask: Transport\n\nPlease reply "YES case-001" or "NO case-001" if you can help.',
+      message: 'URGENT HELP NEEDED for case: "Post-Surgery Meal Prep for Mrs. Smith" on Friday, August 23rd.\n\nTask: Transport\n\nPlease reply "YES QPJnHVS" or "NO QPJnHVS" if you can help.',
       date: Timestamp.fromDate(new Date('2024-08-22T09:05:00')),
       status: 'Sent',
     }
@@ -328,8 +328,8 @@ export const smsDispatches: SmsDispatch[] = [
     {
       id: 'sms-r-001',
       dispatchId: 'sms-d-001',
-      caseId: 'case-001',
-      taskId: 'task-003',
+      caseId: 'QPJnHVSwoN5fYCO8oQ9B',
+      taskId: 'task-seed-1',
       responderId: 'vol-003',
       responderType: 'volunteer',
       response: 'Accepted',
@@ -338,8 +338,8 @@ export const smsDispatches: SmsDispatch[] = [
     {
       id: 'sms-r-002',
       dispatchId: 'sms-d-001',
-      caseId: 'case-001',
-      taskId: 'task-003',
+      caseId: 'QPJnHVSwoN5fYCO8oQ9B',
+      taskId: 'task-seed-1',
       responderId: 'vol-001',
       responderType: 'volunteer',
       response: 'Pending',
@@ -348,8 +348,8 @@ export const smsDispatches: SmsDispatch[] = [
     {
       id: 'sms-r-003',
       dispatchId: 'sms-d-002',
-      caseId: 'case-001',
-      taskId: 'task-003',
+      caseId: 'QPJnHVSwoN5fYCO8oQ9B',
+      taskId: 'task-seed-2',
       responderId: 'drv-001',
       responderType: 'driver',
       response: 'Pending',
@@ -358,11 +358,12 @@ export const smsDispatches: SmsDispatch[] = [
      {
       id: 'sms-r-004',
       dispatchId: 'sms-d-002',
-      caseId: 'case-001',
-      taskId: 'task-003',
+      caseId: 'QPJnHVSwoN5fYCO8oQ9B',
+      taskId: 'task-seed-2',
       responderId: 'drv-003',
       responderType: 'driver',
       response: 'Pending',
       date: Timestamp.fromDate(new Date('2024-08-22T09:05:00')),
     },
   ];
+
