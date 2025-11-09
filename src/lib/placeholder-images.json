@@ -1,3 +1,52 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "avatar1",
+      "description": "Avatar of a smiling woman",
+      "imageUrl": "https://images.unsplash.com/photo-1592621385612-4d7129426394?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHx3b21hbiUyMHNtaWxpbmd8ZW58MHx8fHwxNzYyNjE4NjI5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "woman smiling"
+    },
+    {
+      "id": "avatar2",
+      "description": "Avatar of a man with glasses",
+      "imageUrl": "https://images.unsplash.com/photo-1557862921-37829c790f19?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxtYW4lMjBnbGFzc2VzfGVufDB8fHx8MTc2MjYwNzM4NXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "man glasses"
+    },
+    {
+      "id": "avatar3",
+      "description": "Avatar of a person with short hair",
+      "imageUrl": "https://images.unsplash.com/photo-1585058825954-2fba50a23b7d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxwZXJzb24lMjBzaG9ydCUyMGhhaXJ8ZW58MHx8fHwxNzYyNjAzNDY2fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person short hair"
+    },
+    {
+      "id": "avatar4",
+      "description": "Avatar of a woman with curly hair",
+      "imageUrl": "https://images.unsplash.com/photo-1654404886290-3d27a00bf4fa?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHx3b21hbiUyMGN1cmx5JTIwaGFpcnxlbnwwfHx8fDE3NjI1NzU0MDJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "woman curly hair"
+    },
+    {
+      "id": "avatar5",
+      "description": "Avatar of a man in a suit",
+      "imageUrl": "https://images.unsplash.com/flagged/photo-1553642618-de0381320ff3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8bWFuJTIwc3VpdHxlbnwwfHx8fDE3NjI2MDcxMDR8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "man suit"
+    },
+    {
+      "id": "avatar6",
+      "description": "Avatar of a person outdoors",
+      "imageUrl": "https://images.unsplash.com/photo-1518931169559-527a99b4074d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxwZXJzb24lMjBvdXRkb29yc3xlbnwwfHx8fDE3NjI2MDE0MjB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person outdoors"
+    },
+    {
+      "id": "avatar7",
+      "description": "Avatar of a young man smiling",
+      "imageUrl": "https://images.unsplash.com/photo-1613419441661-6a5af1751d30?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHx5b3VuZyUyMG1hbnxlbnwwfHx8fDE3NjI1ODU2NTZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "young man"
+    },
+    {
+      "id": "avatar8",
+      "description": "Avatar of a woman with long hair",
+      "imageUrl": "https://images.unsplash.com/photo-1702815139485-9cd4664a8e55?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHx3b21hbiUyMGxvbmclMjBoYWlyfGVufDB8fHx8MTc2MjYwMzQ2NXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "woman long hair"
+    }
+  ]
 }
