@@ -1,6 +1,6 @@
 
 'use client';
-import { useCollection, useFirestore } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { VolunteerList } from './components/volunteer-list';
 import * as React from 'react';
 import type { Volunteer } from '@/lib/types';
@@ -10,7 +10,8 @@ import { collection } from 'firebase/firestore';
 
 export default function VolunteersPage() {
   const firestore = useFirestore();
-  const { data: volunteerData, isLoading } = useCollection<Volunteer>(collection(firestore, 'volunteers'));
+  const volunteersCollection = useMemoFirebase(() => collection(firestore, 'volunteers'), [firestore]);
+  const { data: volunteerData, isLoading } = useCollection<Volunteer>(volunteersCollection);
   const { toast } = useToast();
 
   const handleCreate = (newVolunteer: Omit<Volunteer, 'id' | 'payments'>) => {
