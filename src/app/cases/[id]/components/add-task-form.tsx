@@ -23,7 +23,7 @@ import { MultiSelect } from '@/components/ui/multi-select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, Send } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -53,6 +53,7 @@ type AddTaskFormProps = {
   setOpen: (open: boolean) => void;
   initialData?: Partial<CaseTask>;
   isEditMode?: boolean;
+  onSendSms?: (stageType: string) => void;
 };
 
 const allPersonnel = [
@@ -60,7 +61,7 @@ const allPersonnel = [
   ...drivers.map(d => ({ value: d.id, label: `${d.name} (Driver)` })),
 ];
 
-export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode = false }: AddTaskFormProps) {
+export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode = false, onSendSms }: AddTaskFormProps) {
   const defaultValues = React.useMemo(() => {
     let initialDate = new Date();
     if (initialData?.date) {
@@ -218,11 +219,19 @@ export function AddTaskForm({ caseId, onSubmit, setOpen, initialData, isEditMode
                 {selectedStages.length > 0 ? selectedStages.map((stage, index) => {
                 const assignmentIndex = form.getValues('assignments').findIndex(a => a.type === stage);
                 if (assignmentIndex === -1) return null;
+                
+                const isAssigned = form.getValues(`assignments.${assignmentIndex}.assignedTo`)?.length > 0;
 
                 return (
                     <Card key={`${stage}-${index}`}>
-                        <CardHeader className="p-4">
+                        <CardHeader className="p-4 flex-row items-center justify-between">
                             <CardTitle className="text-base">{stage}</CardTitle>
+                            {!isAssigned && onSendSms && (
+                                <Button type='button' variant="outline" size="sm" onClick={() => onSendSms(stage)}>
+                                    <Send className="mr-2 h-4 w-4"/>
+                                    Send SMS
+                                </Button>
+                             )}
                         </CardHeader>
                         <CardContent className="p-4 pt-0 space-y-4">
                             <div className="grid grid-cols-2 gap-4">
