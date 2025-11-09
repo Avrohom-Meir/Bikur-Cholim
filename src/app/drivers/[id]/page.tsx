@@ -4,17 +4,15 @@ import { notFound } from 'next/navigation';
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import PageHeader from '@/components/page-header';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Car, Clock, MapPin } from 'lucide-react';
-import type { Driver, Activity } from '@/lib/types';
+import type { Activity } from '@/lib/types';
 import {
   Table,
   TableBody,
@@ -77,7 +75,8 @@ function DriverActivityTable({ activities }: { activities: Activity[] }) {
 }
 
 export default function DriverDetailPage({ params }: { params: { id: string } }) {
-  const driver = drivers.find((d) => d.id === params.id);
+  const { id } = params;
+  const driver = drivers.find((d) => d.id === id);
 
   if (!driver) {
     notFound();

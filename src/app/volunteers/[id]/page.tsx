@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation';
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -15,13 +14,12 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import {
   ArrowLeft,
-  Calendar,
   Clock,
   HeartHandshake,
   MapPin,
   Sparkles,
 } from 'lucide-react';
-import type { Volunteer, Activity } from '@/lib/types';
+import type { Activity } from '@/lib/types';
 import { HelpTypeIcon } from '@/components/icons';
 import {
   Table,
@@ -96,7 +94,8 @@ export default function VolunteerDetailPage({
 }: {
   params: { id: string };
 }) {
-  const volunteer = volunteers.find((v) => v.id === params.id);
+  const { id } = params;
+  const volunteer = volunteers.find((v) => v.id === id);
 
   if (!volunteer) {
     notFound();

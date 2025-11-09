@@ -121,7 +121,8 @@ function LocationCard({ location }: { location: NonNullable<Case['locations']>[0
 
 
 export default function CaseDetailPage({ params }: { params: { id: string } }) {
-  const caseData = cases.find((c) => c.id === params.id);
+  const { id } = params;
+  const caseData = cases.find((c) => c.id === id);
 
   if (!caseData) {
     notFound();
