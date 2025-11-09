@@ -145,7 +145,7 @@ const caseTasks: CaseTask[] = [
         status: 'Arranged', 
         assignments: [
             { type: 'School Run', assignedTo: ['drv-002'] },
-            { type: 'Play with Children', assignedTo: ['vol-004'] },
+            { type: 'Childcare', assignedTo: ['vol-004'] },
         ]
     },
     { 
@@ -156,7 +156,7 @@ const caseTasks: CaseTask[] = [
         status: 'Partially Arranged', 
         assignments: [
             { type: 'School Run', assignedTo: [] },
-            { type: 'Learn with Children', assignedTo: ['vol-004'] },
+            { type: 'Childcare', assignedTo: ['vol-004'] },
         ]
     },
     { 

@@ -10,9 +10,12 @@ import {
   Home,
   Hospital,
   PlusCircle,
-  User,
+  Building,
+  School,
+  StarOfDavid,
+  Stethoscope,
 } from 'lucide-react';
-import { Case, CaseLocation } from '@/lib/types';
+import { Case, CaseLocation, LocationType } from '@/lib/types';
 import * as React from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AddLocationForm } from './add-location-form';
@@ -25,8 +28,14 @@ function LocationCard({ location }: { location: CaseLocation }) {
         return <Hospital className="h-5 w-5" />;
       case 'Residence':
         return <Home className="h-5 w-5" />;
+      case 'Clinic':
+        return <Stethoscope className="h-5 w-5" />;
+      case 'School':
+        return <School className="h-5 w-5" />;
+      case 'Synagogue':
+        return <StarOfDavid className="h-5 w-5" />;
       default:
-        return <User className="h-5 w-5" />;
+        return <Building className="h-5 w-5" />;
     }
   };
   return (
@@ -55,7 +64,8 @@ export function CaseLocations({ caseData, onUpdateLocations }: { caseData: Case;
     const { toast } = useToast();
 
     const handleLocationAdd = (newLocationData: Omit<CaseLocation, 'id'>) => {
-        const updatedLocations = [...(caseData.locations || []), newLocationData];
+        const newLocation = { ...newLocationData } as CaseLocation;
+        const updatedLocations = [...(caseData.locations || []), newLocation];
         onUpdateLocations(updatedLocations);
         toast({
             title: 'Location Added',

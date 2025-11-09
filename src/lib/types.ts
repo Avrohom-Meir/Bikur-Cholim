@@ -11,17 +11,19 @@ export const helpTypes = [
 export type HelpType = (typeof helpTypes)[number];
 
 export const taskTypes = [
-  'Transport',
-  'Overnight Stay',
-  'Appointment',
-  'Play with Children',
-  'Learn with Children',
-  'School Run',
-  'Cook Food',
-  'Washing',
-  'Bathing',
-  'Recreation',
-  'Other',
+    'Transport',
+    'Cooking',
+    'Cleaning',
+    'Childcare',
+    'Shopping',
+    'Appointment Escort',
+    'Home Visit',
+    'Overnight Stay',
+    'School Run',
+    'Washing',
+    'Bathing',
+    'Recreation',
+    'Other',
 ] as const;
 
 export type TaskType = (typeof taskTypes)[number];
@@ -29,6 +31,9 @@ export type TaskType = (typeof taskTypes)[number];
 export const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
 
 export type DayOfWeek = (typeof daysOfWeek)[number];
+
+export const locationTypes = ['Residence', 'Hospital', 'Clinic', 'Synagogue', 'School', 'Other'] as const;
+export type LocationType = (typeof locationTypes)[number];
 
 export type TaskAssignment = {
     type: string;
@@ -67,7 +72,7 @@ export type Driver = {
 };
 
 export type CaseLocation = {
-    type: 'Hospital' | 'Residence' | 'Other';
+    type: LocationType;
     address: string;
     ward?: string;
     contactName: string;

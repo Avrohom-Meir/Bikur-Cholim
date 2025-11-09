@@ -13,17 +13,12 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { locationTypes } from '@/lib/types';
 
 const locationSchema = z.object({
-  type: z.enum(['Hospital', 'Residence', 'Other']),
+  type: z.string().min(1, 'Please select a location type.'),
   address: z.string().min(5, 'Address must be at least 5 characters.'),
   ward: z.string().optional(),
   contactName: z.string().min(2, 'Contact name is required.'),
@@ -61,20 +56,24 @@ export function AddLocationForm({ onLocationAdd, setOpen }: AddLocationFormProps
           control={form.control}
           name="type"
           render={({ field }) => (
-            <FormItem>
+            <FormItem className="space-y-3">
               <FormLabel>Location Type</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a location type" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value="Residence">Residence</SelectItem>
-                  <SelectItem value="Hospital">Hospital</SelectItem>
-                  <SelectItem value="Other">Other</SelectItem>
-                </SelectContent>
-              </Select>
+              <FormControl>
+                <RadioGroup
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
+                  className="grid grid-cols-2 gap-4 md:grid-cols-3"
+                >
+                  {locationTypes.map((type) => (
+                    <FormItem key={type} className="flex items-center space-x-3 space-y-0">
+                      <FormControl>
+                        <RadioGroupItem value={type} />
+                      </FormControl>
+                      <FormLabel className="font-normal">{type}</FormLabel>
+                    </FormItem>
+                  ))}
+                </RadioGroup>
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}
