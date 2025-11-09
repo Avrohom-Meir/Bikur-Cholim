@@ -47,11 +47,14 @@ export default function SignUpPage() {
       });
       router.push('/');
     } catch (error: any) {
-      console.error(error);
+      let description = 'An unexpected error occurred. Please try again.';
+      if (error.code === 'auth/email-already-in-use') {
+        description = 'This email address is already in use. Please try another one.';
+      }
       toast({
         variant: 'destructive',
         title: 'Sign-up Failed',
-        description: error.message || 'An unexpected error occurred.',
+        description: description,
       });
     }
   }

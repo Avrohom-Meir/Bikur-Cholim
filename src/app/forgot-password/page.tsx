@@ -43,11 +43,14 @@ export default function ForgotPasswordPage() {
       });
       form.reset();
     } catch (error: any) {
-      console.error(error);
+      let description = 'An unexpected error occurred. Please try again.';
+      if (error.code === 'auth/user-not-found') {
+        description = 'No user found with this email address.';
+      }
       toast({
         variant: 'destructive',
         title: 'Error Sending Email',
-        description: error.message || 'An unexpected error occurred.',
+        description: description,
       });
     }
   }
